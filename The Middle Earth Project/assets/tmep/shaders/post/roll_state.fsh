@@ -46,7 +46,9 @@ void main() {
     bool sent = roll_marker_decode(texelFetch(InSampler, roll_marker_pixel(size), 0).rgb, sentDegrees);
     float target = sent ? fract(sentDegrees / 360.0) : 0.0;
     float gap = fract(target - previous + 0.5) - 0.5;
-    float share = 1.0 - pow(1.0 - clamp(Ease.x, 0.0, 1.0), seconds * 60.0);
+    float sentEase;
+    float ease = roll_ease_decode(texelFetch(InSampler, roll_ease_pixel(size), 0).rgb, sentEase) ? sentEase : Ease.x;
+    float share = 1.0 - pow(1.0 - clamp(ease, 0.0, 1.0), seconds * 60.0);
     float value = fract(previous + gap * share);
     if (abs(gap * (1.0 - share)) < 0.0002) {
         value = target;

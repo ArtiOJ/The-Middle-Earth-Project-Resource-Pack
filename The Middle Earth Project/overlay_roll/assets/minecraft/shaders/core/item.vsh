@@ -47,7 +47,8 @@ void main() {
     rollDegrees = 0.0;
     bool rollTint = roll_marker_tint(Color);
     bool zoomTint = roll_zoom_tint(Color);
-    if (rollTint || zoomTint) {
+    bool easeTint = roll_ease_tint(Color);
+    if (rollTint || zoomTint || easeTint) {
         vec2 texel = 0.5 / vec2(textureSize(Sampler0, 0));
         bool sprite = false;
         for (int i = 0; i < 4; i++) {
@@ -57,9 +58,9 @@ void main() {
         if (sprite) {
             const vec2 corners[4] = vec2[](vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0), vec2(0.0, 1.0));
             float raw = roll_marker_raw(Color);
-            gl_Position = raw > 0.5 ? roll_marker_position(corners[gl_VertexIndex % 4], zoomTint ? 1.0 : 0.0) : vec4(0.0, 0.0, 2.0, 1.0);
-            rollMarker = zoomTint ? 2.0 : 1.0;
-            rollDegrees = zoomTint ? roll_zoom_value(raw) : roll_marker_degrees(raw);
+            gl_Position = raw > 0.5 ? roll_marker_position(corners[gl_VertexIndex % 4], easeTint ? 2.0 : zoomTint ? 1.0 : 0.0) : vec4(0.0, 0.0, 2.0, 1.0);
+            rollMarker = easeTint ? 3.0 : zoomTint ? 2.0 : 1.0;
+            rollDegrees = easeTint ? roll_ease_value(raw) : zoomTint ? roll_zoom_value(raw) : roll_marker_degrees(raw);
         }
     }
 
