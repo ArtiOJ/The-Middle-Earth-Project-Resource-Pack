@@ -40,13 +40,14 @@ void main() {
         seconds = min(fract(now - clock_decode(clockTexel) + 1.0) * 1200.0, 0.25);
     }
     vec4 previousTexel = texelFetch(PreviousSampler, ivec2(0, 0), 0);
-    float previous = previousTexel.a > 0.5 ? precise_decode(previousTexel) : 0.5;
+    float previous = previousTexel.a > 0.5 ? fract(precise_decode(previousTexel)) : 0.0;
     float sentDegrees;
     bool sent = roll_marker_decode(texelFetch(InSampler, roll_marker_pixel(textureSize(InSampler, 0)), 0).rgb, sentDegrees);
-    float target = sent ? sentDegrees / ROLL_LIMIT_DEGREES * 0.5 + 0.5 : 0.5;
+    float target = sent ? fract(sentDegrees / 360.0) : 0.0;
+    float gap = fract(target - previous + 0.5) - 0.5;
     float share = 1.0 - pow(1.0 - clamp(Ease.x, 0.0, 1.0), seconds * 60.0);
-    float value = previous + (target - previous) * share;
-    if (abs(target - value) < 0.0005) {
+    float value = fract(previous + gap * share);
+    if (abs(gap * (1.0 - share)) < 0.0002) {
         value = target;
     }
     fragColor = precise_encode(value);

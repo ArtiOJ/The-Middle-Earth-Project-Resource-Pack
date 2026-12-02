@@ -7,9 +7,9 @@ const float ROLL_MARKER_SLOT = 71.0;
 const float ROLL_MARKER_SLOTS = 73.0;
 const float ROLL_STRIP_WIDTH = 0.125;
 const float ROLL_STRIP_HEIGHT = 0.006;
-const float ROLL_LIMIT_DEGREES = 45.0;
+const float ROLL_LIMIT_DEGREES = 180.0;
 const float ROLL_SIGNATURE = 181.0;
-const float ROLL_STEPS = 4094.0;
+const float ROLL_TURN_STEPS = 4096.0;
 
 bool roll_marker_tint(vec4 color) {
     return round(color.r * 255.0) == ROLL_MARKER_TINT;
@@ -20,9 +20,13 @@ float roll_marker_raw(vec4 color) {
     return bytes.g * 256.0 + bytes.b;
 }
 
+float roll_wrap_degrees(float degrees) {
+    return degrees - 360.0 * floor((degrees + 180.0) / 360.0);
+}
+
 float roll_marker_degrees(float raw) {
     float value = raw >= 32768.0 ? raw - 65536.0 : raw;
-    return clamp(value / 100.0, -ROLL_LIMIT_DEGREES, ROLL_LIMIT_DEGREES);
+    return roll_wrap_degrees(value / 100.0);
 }
 
 vec4 roll_marker_position(vec2 corner) {
@@ -51,7 +55,7 @@ float roll_marker_check(float high, float low) {
 }
 
 vec3 roll_marker_encode(float degrees) {
-    float steps = round((clamp(degrees, -ROLL_LIMIT_DEGREES, ROLL_LIMIT_DEGREES) / ROLL_LIMIT_DEGREES * 0.5 + 0.5) * ROLL_STEPS);
+    float steps = mod(round(fract(degrees / 360.0) * ROLL_TURN_STEPS), ROLL_TURN_STEPS);
     float high = floor(steps / 16.0);
     float low = steps - high * 16.0;
     return vec3(ROLL_SIGNATURE, high, low * 16.0 + roll_marker_check(high, low)) / 255.0;
@@ -63,8 +67,8 @@ bool roll_marker_decode(vec3 color, out float degrees) {
     float low = floor(bytes.b / 16.0);
     float check = bytes.b - low * 16.0;
     float steps = high * 16.0 + low;
-    degrees = (steps / ROLL_STEPS * 2.0 - 1.0) * ROLL_LIMIT_DEGREES;
-    return bytes.r == ROLL_SIGNATURE && check == roll_marker_check(high, low) && steps <= ROLL_STEPS;
+    degrees = roll_wrap_degrees(steps / ROLL_TURN_STEPS * 360.0);
+    return bytes.r == ROLL_SIGNATURE && check == roll_marker_check(high, low);
 }
 
 #endif

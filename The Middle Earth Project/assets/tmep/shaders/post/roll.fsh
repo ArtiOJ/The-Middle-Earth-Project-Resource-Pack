@@ -25,7 +25,7 @@ vec3 scene(vec2 uv, vec2 size) {
 void main() {
     vec2 size = vec2(textureSize(InSampler, 0));
     vec4 stateTexel = texelFetch(StateSampler, ivec2(0, 0), 0);
-    float roll = stateTexel.a > 0.5 ? (precise_decode(stateTexel) * 2.0 - 1.0) * ROLL_LIMIT_DEGREES : 0.0;
+    float roll = stateTexel.a > 0.5 ? roll_wrap_degrees(precise_decode(stateTexel) * 360.0) : 0.0;
     if (abs(roll) < 0.01) {
         ivec2 pixel = ivec2(gl_FragCoord.xy);
         if (roll_marker_covers(gl_FragCoord.xy, size)) {
@@ -39,7 +39,7 @@ void main() {
     float angle = radians(roll);
     float c = cos(angle);
     float s = sin(angle);
-    float cover = c + max(aspect, 1.0 / aspect) * abs(s);
+    float cover = abs(c) + max(aspect, 1.0 / aspect) * abs(s);
     float zoom = min(cover, 1.0 + max(Corners.x, 0.0));
     vec2 p = (texCoord - 0.5) * vec2(aspect, 1.0) / zoom;
     vec2 q = vec2(c * p.x + s * p.y, c * p.y - s * p.x);
