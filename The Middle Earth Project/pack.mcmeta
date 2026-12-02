@@ -18,12 +18,14 @@
   "overlays": {
     "entries": [
       {
-        "formats": [
+        "min_format": [
           97,
-          97
+          0
         ],
-        "min_format": 97,
-        "max_format": 97,
+        "max_format": [
+          97,
+          1
+        ],
         "directory": "overlay_roll"
       }
     ]
