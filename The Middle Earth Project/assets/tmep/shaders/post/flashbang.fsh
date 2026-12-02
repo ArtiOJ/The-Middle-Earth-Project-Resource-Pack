@@ -4,6 +4,8 @@
 
 #include <minecraft:globals.glsl>
 
+#include <tmep:roll_marker.glsl>
+
 uniform sampler2D InSampler;
 uniform sampler2D StateSampler;
 uniform sampler2D AfterimageSampler;
@@ -36,6 +38,15 @@ vec3 blurred(vec2 uv, float radius) {
 }
 
 void main() {
+    ivec2 rollPixel = roll_marker_pixel(textureSize(InSampler, 0));
+    if (ivec2(gl_FragCoord.xy) == rollPixel) {
+        vec3 marker = texelFetch(InSampler, rollPixel, 0).rgb;
+        float rollDegrees;
+        if (roll_marker_decode(marker, rollDegrees)) {
+            fragColor = vec4(marker, 1.0);
+            return;
+        }
+    }
     vec4 state = texelFetch(StateSampler, ivec2(0), 0);
     float start = (state.r * 255.0 + state.g) / 255.0;
     float elapsed = state.a > 0.5 ? fract(GameTime - start + 1.0) * 1200.0 : 0.0;

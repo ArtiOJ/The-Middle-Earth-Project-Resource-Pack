@@ -1,0 +1,173 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "tmep:item/camera_data",
+    "tints": [
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 0,
+        "default": 1296293
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 1,
+        "default": 1361829
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 2,
+        "default": 2097152
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 3,
+        "default": 2162688
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 4,
+        "default": 2228224
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 5,
+        "default": 2293760
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 6,
+        "default": 2359296
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 7,
+        "default": 2424832
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 8,
+        "default": 2490368
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 9,
+        "default": 2555904
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 10,
+        "default": 2621440
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 11,
+        "default": 2686976
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 12,
+        "default": 2752512
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 13,
+        "default": 2818048
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 14,
+        "default": 2883584
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 15,
+        "default": 2949120
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 16,
+        "default": 3014656
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 17,
+        "default": 3080192
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 18,
+        "default": 3145728
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 19,
+        "default": 3211264
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 20,
+        "default": 3276800
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 21,
+        "default": 3342336
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 22,
+        "default": 3407872
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 23,
+        "default": 3473408
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 24,
+        "default": 3538944
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 25,
+        "default": 3604480
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 26,
+        "default": 3670016
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 27,
+        "default": 3735552
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 28,
+        "default": 3801088
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 29,
+        "default": 3866624
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 30,
+        "default": 3932160
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 31,
+        "default": 3997696
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 32,
+        "default": 4063232
+      }
+    ]
+  }
+}

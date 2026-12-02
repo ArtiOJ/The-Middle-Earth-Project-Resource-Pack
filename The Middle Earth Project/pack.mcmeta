@@ -1,9 +1,31 @@
 {
   "pack": {
-    "description": "\u00A7b LITE",
+    "description": "§b LITE",
     "pack_format": 15,
-    "min_format": [15, 0],
-    "max_format": [1000, 0],
-    "supported_formats": [15, 1000]
+    "min_format": [
+      15,
+      0
+    ],
+    "max_format": [
+      1000,
+      0
+    ],
+    "supported_formats": [
+      15,
+      1000
+    ]
+  },
+  "overlays": {
+    "entries": [
+      {
+        "formats": [
+          97,
+          97
+        ],
+        "min_format": 97,
+        "max_format": 97,
+        "directory": "overlay_roll"
+      }
+    ]
   }
 }

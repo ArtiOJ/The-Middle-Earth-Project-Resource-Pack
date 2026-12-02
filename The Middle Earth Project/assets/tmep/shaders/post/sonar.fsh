@@ -4,6 +4,8 @@
 #include <minecraft:globals.glsl>
 #include <tmep:precision.glsl>
 
+#include <tmep:roll_marker.glsl>
+
 uniform sampler2D InSampler;
 uniform sampler2D DepthSampler;
 uniform sampler2D StateSampler;
@@ -25,6 +27,15 @@ float sceneDistance(ivec2 pixel) {
 }
 
 void main() {
+    ivec2 rollPixel = roll_marker_pixel(textureSize(InSampler, 0));
+    if (ivec2(gl_FragCoord.xy) == rollPixel) {
+        vec3 marker = texelFetch(InSampler, rollPixel, 0).rgb;
+        float rollDegrees;
+        if (roll_marker_decode(marker, rollDegrees)) {
+            fragColor = vec4(marker, 1.0);
+            return;
+        }
+    }
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     vec3 color = texelFetch(InSampler, pixel, 0).rgb;
     vec2 screen = vec2(textureSize(InSampler, 0));

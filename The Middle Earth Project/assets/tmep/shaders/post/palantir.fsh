@@ -2,6 +2,8 @@
 
 #extension GL_ARB_separate_shader_objects : require
 
+#include <tmep:roll_marker.glsl>
+
 uniform sampler2D InSampler;
 
 layout(location = 0) in vec2 texCoord;
@@ -14,6 +16,15 @@ layout(std140) uniform SamplerInfo {
 layout(location = 0) out vec4 fragColor;
 
 void main() {
+    ivec2 rollPixel = roll_marker_pixel(textureSize(InSampler, 0));
+    if (ivec2(gl_FragCoord.xy) == rollPixel) {
+        vec3 marker = texelFetch(InSampler, rollPixel, 0).rgb;
+        float rollDegrees;
+        if (roll_marker_decode(marker, rollDegrees)) {
+            fragColor = vec4(marker, 1.0);
+            return;
+        }
+    }
     vec2 centered = texCoord - vec2(0.5);
 
     float aspect = InSize.x / InSize.y;
