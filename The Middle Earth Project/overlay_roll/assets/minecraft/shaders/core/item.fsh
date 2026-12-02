@@ -59,7 +59,7 @@ void main() {
         #ifdef OIT_ALPHA_ONLY
         discard;
         #else
-        fragColor = vec4(roll_marker_encode(rollDegrees), 1.0);
+        fragColor = vec4(rollMarker > 1.5 ? roll_zoom_encode(rollDegrees) : roll_marker_encode(rollDegrees), 1.0);
         return;
         #endif
     }

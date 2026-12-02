@@ -167,6 +167,11 @@
         "type": "minecraft:custom_model_data",
         "index": 32,
         "default": 4063232
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 33,
+        "default": 4128768
       }
     ]
   }

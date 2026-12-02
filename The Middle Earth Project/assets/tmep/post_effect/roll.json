@@ -1,12 +1,12 @@
 {
   "targets": {
     "state": {
-      "width": 2,
+      "width": 3,
       "height": 1,
       "persistent": true
     },
     "state_next": {
-      "width": 2,
+      "width": 3,
       "height": 1
     },
     "swap": {}
@@ -80,7 +80,31 @@
           "target": "state_next"
         }
       ],
-      "output": "swap"
+      "output": "swap",
+      "uniforms": {
+        "RollConfig": [
+          {
+            "name": "Uncovered",
+            "type": "vec4",
+            "value": [
+              1.0,
+              0.08,
+              0.01,
+              0.0
+            ]
+          },
+          {
+            "name": "Sharpen",
+            "type": "vec4",
+            "value": [
+              0.25,
+              0.25,
+              0.6,
+              0.0
+            ]
+          }
+        ]
+      }
     },
     {
       "vertex_shader": "minecraft:core/screenquad",

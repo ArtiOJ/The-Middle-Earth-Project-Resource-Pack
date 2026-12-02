@@ -38,14 +38,10 @@ vec3 blurred(vec2 uv, float radius) {
 }
 
 void main() {
-    ivec2 rollPixel = roll_marker_pixel(textureSize(InSampler, 0));
-    if (ivec2(gl_FragCoord.xy) == rollPixel) {
-        vec3 marker = texelFetch(InSampler, rollPixel, 0).rgb;
-        float rollDegrees;
-        if (roll_marker_decode(marker, rollDegrees)) {
-            fragColor = vec4(marker, 1.0);
-            return;
-        }
+    vec3 rollMarker;
+    if (roll_marker_keep(InSampler, ivec2(gl_FragCoord.xy), rollMarker)) {
+        fragColor = vec4(rollMarker, 1.0);
+        return;
     }
     vec4 state = texelFetch(StateSampler, ivec2(0), 0);
     float start = (state.r * 255.0 + state.g) / 255.0;

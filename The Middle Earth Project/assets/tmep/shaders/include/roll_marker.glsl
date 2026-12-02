@@ -2,6 +2,7 @@
 #define TMEP_ROLL_MARKER_GLSL
 
 const float ROLL_MARKER_TINT = 62.0;
+const float ROLL_ZOOM_TINT = 63.0;
 const vec3 ROLL_SPRITE_SIGNATURE = vec3(173.0, 41.0, 229.0);
 const float ROLL_MARKER_SLOT = 71.0;
 const float ROLL_MARKER_SLOTS = 73.0;
@@ -9,10 +10,18 @@ const float ROLL_STRIP_WIDTH = 0.125;
 const float ROLL_STRIP_HEIGHT = 0.006;
 const float ROLL_LIMIT_DEGREES = 180.0;
 const float ROLL_SIGNATURE = 181.0;
+const float ROLL_ZOOM_SIGNATURE = 182.0;
 const float ROLL_TURN_STEPS = 4096.0;
+const float ROLL_ZOOM_SENT_STEPS = 10000.0;
+const float ROLL_ZOOM_STEPS = 1000.0;
+const float ROLL_ZOOM_RANGE = 8.0;
 
 bool roll_marker_tint(vec4 color) {
     return round(color.r * 255.0) == ROLL_MARKER_TINT;
+}
+
+bool roll_zoom_tint(vec4 color) {
+    return round(color.r * 255.0) == ROLL_ZOOM_TINT;
 }
 
 float roll_marker_raw(vec4 color) {
@@ -29,15 +38,27 @@ float roll_marker_degrees(float raw) {
     return roll_wrap_degrees(value / 100.0);
 }
 
-vec4 roll_marker_position(vec2 corner) {
+float roll_zoom_value(float raw) {
+    return raw / ROLL_ZOOM_SENT_STEPS;
+}
+
+vec4 roll_marker_position(vec2 corner, float row) {
     float u = (ROLL_MARKER_SLOT + corner.x) / ROLL_MARKER_SLOTS;
-    return vec4(vec2(u * ROLL_STRIP_WIDTH, corner.y * ROLL_STRIP_HEIGHT) * 2.0 - 1.0, 0.9999, 1.0);
+    return vec4(vec2(u * ROLL_STRIP_WIDTH, (row + corner.y) * 0.5 * ROLL_STRIP_HEIGHT) * 2.0 - 1.0, 0.9999, 1.0);
+}
+
+ivec2 roll_row_pixel(ivec2 size, float row) {
+    float x = (ROLL_MARKER_SLOT + 0.5) / ROLL_MARKER_SLOTS * ROLL_STRIP_WIDTH * float(size.x);
+    float y = (row + 0.5) * 0.5 * ROLL_STRIP_HEIGHT * float(size.y);
+    return ivec2(x, y);
 }
 
 ivec2 roll_marker_pixel(ivec2 size) {
-    float x = (ROLL_MARKER_SLOT + 0.5) / ROLL_MARKER_SLOTS * ROLL_STRIP_WIDTH * float(size.x);
-    float y = 0.5 * ROLL_STRIP_HEIGHT * float(size.y);
-    return ivec2(x, y);
+    return roll_row_pixel(size, 0.0);
+}
+
+ivec2 roll_zoom_pixel(ivec2 size) {
+    return roll_row_pixel(size, 1.0);
 }
 
 bool roll_marker_covers(vec2 pixel, vec2 size) {
@@ -54,21 +75,58 @@ float roll_marker_check(float high, float low) {
     return mod(high + low * 7.0 + 5.0, 16.0);
 }
 
-vec3 roll_marker_encode(float degrees) {
-    float steps = mod(round(fract(degrees / 360.0) * ROLL_TURN_STEPS), ROLL_TURN_STEPS);
+vec3 roll_steps_encode(float signature, float steps) {
     float high = floor(steps / 16.0);
     float low = steps - high * 16.0;
-    return vec3(ROLL_SIGNATURE, high, low * 16.0 + roll_marker_check(high, low)) / 255.0;
+    return vec3(signature, high, low * 16.0 + roll_marker_check(high, low)) / 255.0;
 }
 
-bool roll_marker_decode(vec3 color, out float degrees) {
+bool roll_steps_decode(vec3 color, float signature, out float steps) {
     vec3 bytes = round(color * 255.0);
     float high = bytes.g;
     float low = floor(bytes.b / 16.0);
     float check = bytes.b - low * 16.0;
-    float steps = high * 16.0 + low;
+    steps = high * 16.0 + low;
+    return bytes.r == signature && check == roll_marker_check(high, low);
+}
+
+vec3 roll_marker_encode(float degrees) {
+    return roll_steps_encode(ROLL_SIGNATURE, mod(round(fract(degrees / 360.0) * ROLL_TURN_STEPS), ROLL_TURN_STEPS));
+}
+
+bool roll_marker_decode(vec3 color, out float degrees) {
+    float steps;
+    bool valid = roll_steps_decode(color, ROLL_SIGNATURE, steps);
     degrees = roll_wrap_degrees(steps / ROLL_TURN_STEPS * 360.0);
-    return bytes.r == ROLL_SIGNATURE && check == roll_marker_check(high, low);
+    return valid;
+}
+
+vec3 roll_zoom_encode(float zoom) {
+    return roll_steps_encode(ROLL_ZOOM_SIGNATURE, clamp(round((zoom - 1.0) * ROLL_ZOOM_STEPS), 0.0, ROLL_TURN_STEPS - 1.0));
+}
+
+bool roll_zoom_decode(vec3 color, out float zoom) {
+    float steps;
+    bool valid = roll_steps_decode(color, ROLL_ZOOM_SIGNATURE, steps);
+    zoom = 1.0 + steps / ROLL_ZOOM_STEPS;
+    return valid;
+}
+
+float roll_cover(float degrees, float aspect) {
+    float angle = radians(degrees);
+    return abs(cos(angle)) + max(aspect, 1.0 / aspect) * abs(sin(angle));
+}
+
+bool roll_marker_keep(sampler2D source, ivec2 pixel, out vec3 marker) {
+    marker = vec3(0.0);
+    ivec2 size = textureSize(source, 0);
+    bool rollRow = pixel == roll_marker_pixel(size);
+    if (!rollRow && pixel != roll_zoom_pixel(size)) {
+        return false;
+    }
+    marker = texelFetch(source, pixel, 0).rgb;
+    float value;
+    return rollRow ? roll_marker_decode(marker, value) : roll_zoom_decode(marker, value);
 }
 
 #endif
