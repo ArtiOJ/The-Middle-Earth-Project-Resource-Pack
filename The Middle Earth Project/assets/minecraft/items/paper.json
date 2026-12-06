@@ -79,6 +79,335 @@
           "type": "minecraft:model",
           "model": "tmep:entity/cave_troll/cave_troll0leg0leg_right0leg_right_bottom"
         }
+      },
+      {
+        "when": "tmep:entity:shelob:body:body",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0body0body"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:abdomen:abdomen",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0abdomen0abdomen"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:spinnerets:spinnerets",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0spinnerets0spinnerets"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:fang:fang_left",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0fang0fang_left"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:palp_left:palp_left_1",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0palp_left0palp_left_1"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:palp_left:palp_left_2",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0palp_left0palp_left_2"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:palp_left:palp_left_3",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0palp_left0palp_left_3"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:palp_left:palp_left_4",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0palp_left0palp_left_4"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:palp_left:palp_left_5",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0palp_left0palp_left_5"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_1:leg_left_1_femur",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_10leg_left_1_femur"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_1:leg_left_1_patella",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_10leg_left_1_patella"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_1:leg_left_1_tibia",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_10leg_left_1_tibia"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_1:leg_left_1_tarsus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_10leg_left_1_tarsus"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_2:leg_left_2_femur",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_20leg_left_2_femur"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_2:leg_left_2_patella",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_20leg_left_2_patella"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_2:leg_left_2_tibia",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_20leg_left_2_tibia"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_2:leg_left_2_tarsus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_20leg_left_2_tarsus"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_3:leg_left_3_femur",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_30leg_left_3_femur"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_3:leg_left_3_patella",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_30leg_left_3_patella"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_3:leg_left_3_tibia",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_30leg_left_3_tibia"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_3:leg_left_3_tarsus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_30leg_left_3_tarsus"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_4:leg_left_4_femur",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_40leg_left_4_femur"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_4:leg_left_4_patella",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_40leg_left_4_patella"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_4:leg_left_4_tibia",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_40leg_left_4_tibia"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_left_4:leg_left_4_tarsus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_left_40leg_left_4_tarsus"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:fang:fang_right",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0fang0fang_right"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:palp_right:palp_right_1",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0palp_right0palp_right_1"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:palp_right:palp_right_2",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0palp_right0palp_right_2"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:palp_right:palp_right_3",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0palp_right0palp_right_3"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:palp_right:palp_right_4",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0palp_right0palp_right_4"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:palp_right:palp_right_5",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0palp_right0palp_right_5"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_1:leg_right_1_femur",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_10leg_right_1_femur"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_1:leg_right_1_patella",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_10leg_right_1_patella"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_1:leg_right_1_tibia",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_10leg_right_1_tibia"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_1:leg_right_1_tarsus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_10leg_right_1_tarsus"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_2:leg_right_2_femur",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_20leg_right_2_femur"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_2:leg_right_2_patella",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_20leg_right_2_patella"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_2:leg_right_2_tibia",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_20leg_right_2_tibia"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_2:leg_right_2_tarsus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_20leg_right_2_tarsus"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_3:leg_right_3_femur",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_30leg_right_3_femur"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_3:leg_right_3_patella",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_30leg_right_3_patella"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_3:leg_right_3_tibia",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_30leg_right_3_tibia"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_3:leg_right_3_tarsus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_30leg_right_3_tarsus"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_4:leg_right_4_femur",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_40leg_right_4_femur"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_4:leg_right_4_patella",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_40leg_right_4_patella"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_4:leg_right_4_tibia",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_40leg_right_4_tibia"
+        }
+      },
+      {
+        "when": "tmep:entity:shelob:leg_right_4:leg_right_4_tarsus",
+        "model": {
+          "type": "minecraft:model",
+          "model": "tmep:entity/shelob/shelob0leg_right_40leg_right_4_tarsus"
+        }
       }
     ],
     "fallback": {
