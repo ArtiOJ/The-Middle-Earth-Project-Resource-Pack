@@ -8,6 +8,7 @@
 #include <minecraft:sample_lightmap.glsl>
 #include <minecraft:globals.glsl>
 #include <tmep:camera_data.glsl>
+#include <tmep:roll_marker.glsl>
 #include <tmep:sun_clock.glsl>
 
 layout(location = 0) in vec3 Position;
@@ -71,6 +72,24 @@ void main() {
         gl_Position = vec4(vec2(u * CAMERA_STRIP_WIDTH, corner.y * CAMERA_STRIP_HEIGHT) * 2.0 - 1.0, 0.9999, 1.0);
         cameraData = 2.0;
         cameraDaytime = camera_param_value(Color);
+        if (roll_marker_tint(Color)) {
+            float rollRaw = roll_marker_raw(Color);
+            gl_Position = rollRaw > 0.5 ? roll_marker_position(corner, 0.0) : vec4(0.0, 0.0, 2.0, 1.0);
+            cameraData = 3.0;
+            cameraDaytime = roll_marker_degrees(rollRaw);
+        }
+    } else if (paramSprite && roll_zoom_tint(Color)) {
+        const vec2 zoomCorners[4] = vec2[](vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0), vec2(0.0, 1.0));
+        float zoomRaw = roll_marker_raw(Color);
+        gl_Position = zoomRaw > 0.5 ? roll_marker_position(zoomCorners[gl_VertexIndex % 4], 1.0) : vec4(0.0, 0.0, 2.0, 1.0);
+        cameraData = 4.0;
+        cameraDaytime = roll_zoom_value(zoomRaw);
+    } else if (paramSprite && roll_ease_tint(Color)) {
+        const vec2 easeCorners[4] = vec2[](vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0), vec2(0.0, 1.0));
+        float easeRaw = roll_marker_raw(Color);
+        gl_Position = easeRaw > 0.5 ? roll_marker_position(easeCorners[gl_VertexIndex % 4], 2.0) : vec4(0.0, 0.0, 2.0, 1.0);
+        cameraData = 5.0;
+        cameraDaytime = roll_ease_value(easeRaw);
     } else if (camera_data_is_marker(Color)) {
         cameraMarkerDistance = length((ModelViewMat * vec4(Position, 1.0)).xyz);
         #ifndef OIT_ALPHA_ONLY

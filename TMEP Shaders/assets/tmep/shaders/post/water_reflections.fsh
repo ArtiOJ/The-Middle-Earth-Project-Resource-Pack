@@ -4,11 +4,13 @@
 #define CAMERA_FROM_QUAD
 
 #include <tmep:water_post.glsl>
+#include <tmep:reflection_memory.glsl>
 
 uniform sampler2D InSampler;
 uniform sampler2D DepthSampler;
 uniform sampler2D RipplesSampler;
 uniform sampler2D ProbeSampler;
+uniform sampler2D HistorySampler;
 
 layout(location = 0) in vec2 texCoord;
 
@@ -27,6 +29,12 @@ float reflectionNearestDistance = 0.0;
 
 float reflectionOriginHorizontal = 0.0;
 
+// Set when something standing in front of the water covered the spot the reflection needed. Water that found
+// nothing to reflect falls back on what it remembers (see reflection_memory.glsl): for a long time and blurred
+// when it was blocked, briefly otherwise, which also steadies reflections that flicker in and out.
+bool reflectionBlocked = false;
+layout(location = 20) flat in vec4 previousCamera[5];
+
 float sceneBehind(Camera camera, vec2 uv, vec3 point, ivec2 screen, out bool usable) {
     ivec2 center = clamp(ivec2(uv * vec2(screen)), ivec2(0), screen - 1);
     float pointDistance = length(point);
@@ -43,7 +51,11 @@ float sceneBehind(Camera camera, vec2 uv, vec3 point, ivec2 screen, out bool usa
             return -1e9;
         }
         float sceneDistance = length(scenePoint);
-        if (sceneDistance < reflectionOriginDistance * 0.9 || sceneDistance < reflectionNearestDistance || length(scenePoint.xz) < reflectionOriginHorizontal - 0.3) {
+        if (sceneDistance < reflectionOriginDistance * 0.9 || length(scenePoint.xz) < reflectionOriginHorizontal - 0.3) {
+            reflectionBlocked = true;
+            return -1e9;
+        }
+        if (sceneDistance < reflectionNearestDistance) {
             return -1e9;
         }
         if (sceneDistance > pointDistance * 0.5 || i == 4) {
@@ -90,7 +102,53 @@ void main() {
     bool exited = false;
     vec2 hitUv = vec2(0.0);
     vec2 lastUv = vec2(-1.0);
-    int steps = int(Reflection.z);
+    // Sky.w: no march, two looks. The first guesses a distance along the reflected ray and reads how far away
+    // the scene really is there; the second looks again at that corrected distance and takes what it finds.
+    // In this mode Reflection.z is how many blocks above the water still reflect: taller things fade out towards
+    // their tops, which keeps reflections short and hides where the guess is least reliable.
+    bool guessed = Sky.w > 0.5;
+    int steps = guessed ? 0 : int(Reflection.z);
+    float heightFade = 1.0;
+    float guess = clamp(distance * Reflection.w, 1.0, Reflection.y);
+    vec2 lookedAt = vec2(-1.0);
+    for (int i = 0; i < 2 && guessed && !hit; i++) {
+        vec3 rayPoint = origin + direction * guess;
+        bool guessVisible;
+        vec2 guessUv = water_post_project(viewProjection, rayPoint, guessVisible);
+        if (!guessVisible) {
+            break;
+        }
+        lookedAt = guessUv;
+        ivec2 guessPixel = clamp(ivec2(guessUv * vec2(screen)), ivec2(0), screen - 1);
+        float guessDepth = water_post_scene_depth(DepthSampler, guessPixel);
+        if (guessDepth <= 0.0) {
+            break;
+        }
+        if (water_post_is_water_depth(guessDepth) || water_post_is_hand_depth(guessDepth) || camera_is_data_pixel(guessPixel)) {
+            // still over open water: whatever is reflected lies further along
+            guess = min(guess * 4.0, Reflection.y);
+            continue;
+        }
+        vec3 guessPoint = camera_relative(camera, guessUv, guessDepth);
+        // Something standing between the camera and this water covers that spot on screen. It is not on the
+        // reflected ray, and what is behind it cannot be seen, so this water falls back to sky like its neighbours.
+        if (length(guessPoint) < distance * 0.9 || length(guessPoint.xz) < reflectionOriginHorizontal - 0.3) {
+            reflectionBlocked = true;
+            break;
+        }
+        bool agrees = length(guessPoint - rayPoint) < guess * 0.2 + 1.5;
+        if (i == 1 || agrees) {
+            // a bank is barely higher than the water, so anything not below the surface counts
+            if (guessPoint.y > origin.y - 0.25) {
+                hit = true;
+                hitUv = guessUv;
+                travelled = guess;
+                heightFade = 1.0 - smoothstep(Reflection.z * 0.35, Reflection.z, guessPoint.y - origin.y);
+            }
+            break;
+        }
+        guess = clamp(length(guessPoint - origin), 0.25, Reflection.y);
+    }
     for (int i = 0; i < steps; i++) {
         float previous = travelled;
         travelled += stepLength;
@@ -141,13 +199,21 @@ void main() {
     }
     skyDirection = normalize(vec3(skyDirection.x, max(skyDirection.y, 0.02), skyDirection.z));
     vec3 skyPoint = skyDirection * 4096.0;
-    vec4 probe = skyDirection.y > 0.0 ? texture(ProbeSampler, water_post_probe_uv(skyDirection)) : vec4(0.0);
+    // In the guessed mode the water keeps the plain sky colour it was drawn with: no stored sky, no sky or far
+    // land copied from the screen. Only what the guess found is added.
+    vec4 probe = skyDirection.y > 0.0 && !guessed ? texture(ProbeSampler, water_post_probe_uv(skyDirection)) : vec4(0.0);
     vec3 skyColor = probe.rgb;
-    float skyWeight = probe.a > 0.5 ? 1.0 : 0.0;
+    // the probe remembers the last sky it saw, so underground it must not stand in for a blocked view
+    float skyWeight = probe.a > 0.5 ? camera_sky_exposure(InSampler) : 0.0;
+    if (guessed) {
+        // a made-up sky: the horizon colour the game already has, turning bluer towards straight up
+        skyColor = camera.fogColor * mix(vec3(1.0), WATER_SKY_ZENITH_TINT / max(WATER_SKY_ZENITH_TINT.b, 1e-3), smoothstep(0.05, 0.7, direction.y));
+        skyWeight = camera_sky_exposure(InSampler);
+    }
 
     bool skyVisible;
     vec2 skyUv = water_post_project(viewProjection, skyPoint, skyVisible);
-    if (skyVisible) {
+    if (skyVisible && !guessed) {
         ivec2 skyPixel = clamp(ivec2(skyUv * vec2(screen)), ivec2(0), screen - 1);
         float skyDepth = water_post_scene_depth(DepthSampler, skyPixel);
         vec3 skyScenePoint = camera_relative(camera, skyUv, max(skyDepth, 1e-7));
@@ -173,14 +239,97 @@ void main() {
             strength = mix(strength, Reflection.x, stretch);
         }
     }
+    // How much of a real reflection this water ended up with. A hit that was faded out (too tall, at the screen
+    // edge, too far) leaves the water showing sky, and counts as finding nothing: it must not replace what the
+    // water remembers, and the memory is used for it.
+    float found = 0.0;
     if (hit) {
         vec2 edge = min(hitUv, 1.0 - hitUv);
-        float confidence = smoothstep(0.0, Surface.y, edge.x) * max(smoothstep(0.0, Surface.y, edge.y), hitUv.y > 0.5 ? 0.75 : 0.0) * reach;
+        float confidence = smoothstep(0.0, Surface.y, edge.x) * max(smoothstep(0.0, Surface.y, edge.y), hitUv.y > 0.5 ? 0.75 : 0.0) * reach * heightFade;
         vec3 terrain = camera_scene_color(InSampler, water_post_scene_pixel(DepthSampler, clamp(ivec2(hitUv * vec2(screen)), ivec2(0), screen - 1)));
         reflection = skyWeight > 0.0 ? mix(skyColor, terrain, confidence) : terrain;
         strength = mix(strength, Reflection.x, confidence);
+        found = confidence;
     }
 
     float weight = clamp(fresnel * strength, 0.0, 1.0);
-    fragColor = vec4(reflection * weight, weight);
+    vec4 result = vec4(reflection * weight, weight);
+#ifndef BENCH_NO_REFLECTION_MEMORY
+    // The lookup can slip just past the edge of something standing in front of the water and so not notice it.
+    // A few depth reads around the spot it looked at catch that, and the water counts as blocked.
+    if (!guessed) {
+        lookedAt = lastUv;
+    }
+    if (found < 0.5 && !reflectionBlocked && lookedAt.x >= 0.0) {
+        const ivec2 around[4] = ivec2[](ivec2(10, 0), ivec2(-10, 0), ivec2(0, 10), ivec2(0, -10));
+        ivec2 looked = ivec2(lookedAt * vec2(screen));
+        for (int k = 0; k < 4 && !reflectionBlocked; k++) {
+            ivec2 beside = clamp(looked + around[k], ivec2(0), screen - 1);
+            float besideDepth = water_post_scene_depth(DepthSampler, beside);
+            if (besideDepth > 0.0 && !water_post_is_water_depth(besideDepth)) {
+                vec3 besidePoint = camera_relative(camera, (vec2(beside) + 0.5) / vec2(screen), besideDepth);
+                reflectionBlocked = length(besidePoint) < distance * 0.9;
+            }
+        }
+    }
+    if (found < 0.5 && previousCamera[4].w > 0.5) {
+        mat4 previousViewProjection = mat4(previousCamera[0], previousCamera[1], previousCamera[2], previousCamera[3]);
+        vec4 clip = previousViewProjection * vec4(origin + previousCamera[4].xyz, 1.0);
+        vec2 previousUv = clip.xy / max(clip.w, 1e-4) * 0.5 + 0.5;
+        if (clip.w > 1e-4 && all(greaterThan(previousUv, vec2(0.0))) && all(lessThan(previousUv, vec2(1.0)))) {
+            ivec2 texel = ivec2(previousUv * vec2(screen));
+            vec4 stored = texelFetch(HistorySampler, texel, 0);
+            const ivec2 sides[4] = ivec2[](ivec2(1, 1), ivec2(-1, -1), ivec2(1, -1), ivec2(-1, 1));
+            // right at the edge of a block the exact spot is often empty while the water next to it remembers
+            for (int k = 0; k < 4 && stored.a < 0.5 / 255.0; k++) {
+                stored = texelFetch(HistorySampler, clamp(texel + sides[k] * 3, ivec2(0), screen - 1), 0);
+            }
+            float age = reflection_memory_age(stored.a);
+            float keep = reflection_memory_strength(age, reflectionBlocked);
+            vec3 remembered = stored.rgb;
+            if (keep > 0.0) {
+                // the longer it has been remembered, the wider it is blurred
+                int reach = 1 + int(age * REFLECTION_MEMORY_BLUR);
+                float taps = 1.0;
+                for (int k = 0; k < 4; k++) {
+                    vec4 beside = texelFetch(HistorySampler, clamp(texel + sides[k] * reach, ivec2(0), screen - 1), 0);
+                    if (beside.a > 0.5 / 255.0) {
+                        remembered += beside.rgb;
+                        taps += 1.0;
+                    }
+                }
+                remembered /= taps;
+            }
+            float rememberedWeight = clamp(fresnel * Reflection.x, 0.0, 1.0);
+            if (reflectionBlocked && keep < 0.999) {
+                // Blocked water settles on the average of what water further off is reflecting, and its own
+                // memory fades into that instead of into bare sky. Whatever is in the way can be wide, so look
+                // out to both sides in growing steps, mostly level with this water, where reflections are most alike.
+                const vec2 wide[12] = vec2[](vec2(0.03, 0.0), vec2(-0.03, 0.0), vec2(0.07, 0.004), vec2(-0.07, -0.004), vec2(0.13, -0.006), vec2(-0.13, 0.006),
+                    vec2(0.21, 0.008), vec2(-0.21, -0.008), vec2(0.32, 0.0), vec2(-0.32, 0.0), vec2(0.0, 0.03), vec2(0.0, -0.03));
+                vec3 total = vec3(0.0);
+                float others = 0.0;
+                for (int k = 0; k < 12; k++) {
+                    ivec2 tap = texel + ivec2(wide[k] * float(screen.x));
+                    if (tap.x < 0 || tap.x >= screen.x || tap.y < 0 || tap.y >= screen.y) {
+                        continue;
+                    }
+                    vec4 other = texelFetch(HistorySampler, tap, 0);
+                    if (other.a > 0.5 / 255.0) {
+                        total += other.rgb;
+                        others += 1.0;
+                    }
+                }
+                if (others > 0.0) {
+                    vec3 average = total / others;
+                    result = mix(result, vec4(average * rememberedWeight, rememberedWeight), REFLECTION_MEMORY_FILL);
+                }
+            }
+            if (keep > 0.0) {
+                result = mix(result, vec4(remembered * rememberedWeight, rememberedWeight), keep);
+            }
+        }
+    }
+#endif
+    fragColor = vec4(result.rgb, reflection_pack(result.a, found >= 0.5));
 }

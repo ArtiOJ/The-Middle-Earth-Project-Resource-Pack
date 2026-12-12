@@ -9,6 +9,7 @@
 #include <minecraft:oit.glsl>
 #include <minecraft:projection.glsl>
 #include <tmep:camera_data.glsl>
+#include <tmep:roll_marker.glsl>
 
 uniform sampler2D Sampler0;
 
@@ -64,6 +65,30 @@ vec4 calculateFinalColor(vec4 color) {
 #endif
 
 void main() {
+    if (cameraData > 4.5) {
+        #ifdef OIT_ALPHA_ONLY
+        discard;
+        #else
+        fragColor = vec4(roll_ease_encode(cameraDaytime), 1.0);
+        return;
+        #endif
+    }
+    if (cameraData > 3.5) {
+        #ifdef OIT_ALPHA_ONLY
+        discard;
+        #else
+        fragColor = vec4(roll_zoom_encode(cameraDaytime), 1.0);
+        return;
+        #endif
+    }
+    if (cameraData > 2.5) {
+        #ifdef OIT_ALPHA_ONLY
+        discard;
+        #else
+        fragColor = vec4(roll_marker_encode(cameraDaytime), 1.0);
+        return;
+        #endif
+    }
     if (cameraData > 1.5) {
         #ifdef OIT_ALPHA_ONLY
         discard;

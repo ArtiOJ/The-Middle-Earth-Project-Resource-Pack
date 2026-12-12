@@ -29,6 +29,8 @@ layout(location = 12) flat in vec4 v_Sun;
 layout(location = 13) flat in vec4 v_SunColor;
 layout(location = 14) flat in vec4 v_Vis;
 layout(location = 15) in float chunkVisibility;
+layout(location = 16) in vec2 v_WaterVote;
+layout(location = 17) flat in vec4 v_WaterOrigin;
 
 #include <tmep:terrain_state.glsl>
 
@@ -48,14 +50,17 @@ vec4 calculateFinalColor(vec4 color) {
     #else
     vec4 fogColor = FogColor;
     #endif
+    #ifndef BENCH_NO_DUSK_FOG
     if (v_TimeDay.z >= 0.0) {
         fogColor.rgb = light_dusk_fog(vertexLightState(), fogColor.rgb, normalize(v_ViewPos));
     }
+    #endif
     return apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, fogColor);
 }
 
 #define TERRAIN_BLOCK_TEX Sampler0
-#define TERRAIN_SPRITE_MIN (floor(v_TexCoord * vec2(TextureSize) / WATER_SPRITE_PIXELS_VERTEX) * WATER_SPRITE_PIXELS_VERTEX / vec2(TextureSize))
+#define TERRAIN_UNSHRUNK_UV
+#define TERRAIN_SPRITE_MIN ((v_WaterVote.x > 0.99 ? v_WaterOrigin.xy : v_WaterOrigin.zw) / vec2(TextureSize))
 #define TERRAIN_LIGHT_TEX Sampler2
 #define TERRAIN_TEXEL_SIZE (1.0 / vec2(TextureSize))
 #define TERRAIN_FOG_COLOR FogColor

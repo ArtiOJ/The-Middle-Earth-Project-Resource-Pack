@@ -33,6 +33,27 @@ void main() {
         return;
     }
 
+    // readout strip along the top: time of day, weather and the validity flags, so a screenshot shows what the
+    // post chain believes about the world
+    {
+        vec2 screen = vec2(textureSize(InSampler, 0));
+        vec2 fromTop = vec2(gl_FragCoord.x, screen.y - gl_FragCoord.y);
+        if (fromTop.y < 60.0 && fromTop.x < 500.0) {
+            int row = int(fromTop.y / 20.0);
+            float length = fromTop.x / 480.0;
+            vec3 color = vec3(0.1);
+            if (row == 0) {
+                color = length < camera.daytime / 24000.0 ? vec3(1.0, 0.8, 0.1) : vec3(0.1);
+                if (fract(length * 4.0) < 0.02) color = vec3(1.0);
+            } else if (row == 1) {
+                color = length < clamp(camera.weather, 0.0, 1.0) ? vec3(0.2, 0.6, 1.0) : (camera.weather < 0.0 ? vec3(0.6, 0.0, 0.0) : vec3(0.1));
+            } else {
+                color = fromTop.x < 240.0 ? (camera.skyValid ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)) : (camera.underwater ? vec3(0.0, 0.3, 1.0) : vec3(0.3));
+            }
+            fragColor = vec4(color, 1.0);
+            return;
+        }
+    }
     float depth = texelFetch(DepthSampler, pixel, 0).r;
     if (depth <= 0.0) {
         vec3 ray = camera_ray(camera, texCoord);

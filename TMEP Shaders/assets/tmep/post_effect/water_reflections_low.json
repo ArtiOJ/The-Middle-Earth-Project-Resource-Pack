@@ -11,10 +11,11 @@
         },
         "cloud_history": {
             "width": 480,
-            "height": 240
+            "height": 240,
+            "persistent": true
         },
         "camera_history": {
-            "width": 64,
+            "width": 96,
             "height": 1,
             "persistent": true
         },
@@ -45,13 +46,27 @@
             "height": 1
         },
         "params": {
-            "width": 17,
+            "width": 29,
             "height": 1,
             "persistent": true
         },
         "params_next": {
-            "width": 17,
+            "width": 29,
             "height": 1
+        },
+        "mist_buffer": {
+            "width": 384,
+            "height": 216
+        },
+        "mist_history": {
+            "width": 384,
+            "height": 216,
+            "persistent": true
+        },
+        "mist_camera": {
+            "width": 96,
+            "height": 1,
+            "persistent": true
         }
     },
     "passes": [
@@ -136,7 +151,7 @@
             }
         },
         {
-            "vertex_shader": "tmep:post/camera_quad",
+            "vertex_shader": "tmep:post/camera_quad_clouds",
             "fragment_shader": "tmep:post/clouds",
             "inputs": [
                 {
@@ -160,6 +175,10 @@
                 {
                     "sampler_name": "Weather",
                     "target": "wetness"
+                },
+                {
+                    "sampler_name": "Params",
+                    "target": "params"
                 }
             ],
             "output": "cloud_buffer",
@@ -268,6 +287,92 @@
                     }
                 ]
             }
+        },
+        {
+            "vertex_shader": "tmep:post/camera_quad_reflect",
+            "fragment_shader": "tmep:post/mist",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "minecraft:main"
+                },
+                {
+                    "sampler_name": "PreviousCamera",
+                    "target": "mist_camera"
+                },
+                {
+                    "sampler_name": "Depth",
+                    "target": "minecraft:main",
+                    "use_depth_buffer": true
+                },
+                {
+                    "sampler_name": "Params",
+                    "target": "params_next"
+                },
+                {
+                    "sampler_name": "History",
+                    "target": "mist_history",
+                    "bilinear": true
+                },
+                {
+                    "sampler_name": "Noise",
+                    "location": "tmep:mist_noise",
+                    "width": 272,
+                    "height": 136,
+                    "bilinear": true
+                }
+            ],
+            "output": "mist_buffer",
+            "uniforms": {
+                "MistConfig": [
+                    {
+                        "name": "Mist",
+                        "type": "vec4",
+                        "value": [
+                            6.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "minecraft:post/blit",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "mist_buffer"
+                }
+            ],
+            "output": "mist_history",
+            "uniforms": {
+                "BlitConfig": [
+                    {
+                        "name": "ColorModulate",
+                        "type": "vec4",
+                        "value": [
+                            1.0,
+                            1.0,
+                            1.0,
+                            1.0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "tmep:post/camera_store",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "minecraft:main"
+                }
+            ],
+            "output": "mist_camera"
         },
         {
             "vertex_shader": "minecraft:core/screenquad",
@@ -400,6 +505,11 @@
                     "location": "tmep:notice_transparency_small",
                     "width": 768,
                     "height": 88,
+                    "bilinear": true
+                },
+                {
+                    "sampler_name": "Mist",
+                    "target": "mist_buffer",
                     "bilinear": true
                 }
             ],

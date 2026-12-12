@@ -50,8 +50,20 @@ Camera camera_load_lite_direct(sampler2D scene) {
     camera.fogColor = vec3(camera_slot(scene, CAMERA_DATA_FOG_COLOR_SLOT), camera_slot(scene, CAMERA_DATA_FOG_COLOR_SLOT + 1), camera_slot(scene, CAMERA_DATA_FOG_COLOR_SLOT + 2));
     camera.underwater = abs(camera.fogStart + 8.0) < 0.5 && camera.fogEnd <= 96.5;
     camera.weather = camera_slot(scene, CAMERA_DATA_WEATHER_SLOT);
+    // a region can declare itself arid (flag bit 3): the world's rain then never reaches it, on screen or in the sky
+    uint regionFlags = uint(round(camera_slot(scene, CAMERA_DATA_PARAM_SLOT + 7) * 65535.0));
+    // (only once the region has more than half taken over; near its border the world's weather still holds)
+    bool aridHere = (regionFlags & 8u) != 0u && camera_slot(scene, CAMERA_DATA_PARAM_SLOT + 12) < 0.5;
+    if (aridHere && camera.weather >= 0.0 && camera.weather <= 1.01) {
+        camera.weather = 1.0;
+    }
     camera.firstPerson = camera_slot(scene, CAMERA_DATA_MARKER_DISTANCE_SLOT) < 1.5;
     camera.skyValid = camera.weather >= 0.0 && camera.weather <= 1.01 && camera.daytime >= 0.0 && camera.daytime < 24000.0;
+    // inside lava, powder snow or blindness the game's fog ends within a few blocks and hides the sky: the sky and
+    // everything drawn from it stand down, or they showed a clear sky straight through the lava
+    if (camera.fogEnd > 0.0 && camera.fogEnd < 12.0) {
+        camera.skyValid = false;
+    }
     return camera;
 }
 
@@ -82,6 +94,11 @@ Camera camera_quad() {
     cameraScreenSize = ivec2(quadCamera[18].yz + 0.5);
     camera.underwater = abs(camera.fogStart + 8.0) < 0.5 && camera.fogEnd <= 96.5;
     camera.skyValid = camera.weather >= 0.0 && camera.weather <= 1.01 && camera.daytime >= 0.0 && camera.daytime < 24000.0;
+    // inside lava, powder snow or blindness the game's fog ends within a few blocks and hides the sky: the sky and
+    // everything drawn from it stand down, or they showed a clear sky straight through the lava
+    if (camera.fogEnd > 0.0 && camera.fogEnd < 12.0) {
+        camera.skyValid = false;
+    }
     return camera;
 }
 
@@ -109,6 +126,12 @@ bool camera_quick_underwater(sampler2D scene) {
     return abs(camera_slot(scene, CAMERA_DATA_MAGIC_SLOT) - CAMERA_DATA_MAGIC) < 0.25
         && abs(camera_slot(scene, CAMERA_DATA_FOG_START_SLOT) + 8.0) < 0.5
         && camera_slot(scene, CAMERA_DATA_FOG_END_SLOT) <= 96.5;
+}
+
+// How open to the sky the camera position is, from its sky light: 0 deep underground, 1 in the open.
+// Used where a pass cannot see whether the sun is blocked.
+float camera_sky_exposure(sampler2D scene) {
+    return smoothstep(0.2, 0.75, camera_slot(scene, CAMERA_DATA_SKY_SLOT));
 }
 
 bool camera_has_daytime(Camera camera) {
@@ -152,13 +175,51 @@ vec3 camera_sky_debug(Camera camera, sampler2D scene, ivec2 pixel) {
     return vec3(raw.a > 0.5 / 255.0 ? 1.0 : 0.0, camera_sky_stamped(raw.rgb) ? 1.0 : 0.0, all(lessThan(abs(raw.rgb - camera.fogColor), vec3(6.0 / 255.0))) ? 1.0 : 0.0);
 }
 
+/**
+ * Whether a colour is the fog colour: terrain lost in the fog takes it exactly, so it reads as sky. A near-black fog
+ * (night, or a dark region) would match any dark terrain too and speckle distant land with sky, so then never.
+ */
+bool camera_fog_match(Camera camera, vec3 color) {
+    return dot(camera.fogColor, vec3(0.2126, 0.7152, 0.0722)) > 0.05 && all(lessThan(abs(color - camera.fogColor), vec3(6.0 / 255.0)));
+}
+
+/**
+ * A small thing with no depth in front of open sky (a particle): plain sky a few pixels away on all four sides.
+ * `depthOf` returns 0 for sky; pass a scene with the sky stamp (minecraft:main or lit).
+ */
+bool camera_particle_over_sky(Camera camera, sampler2D scene, sampler2D depthTex, ivec2 pixel, ivec2 screen) {
+    const ivec2 around[4] = ivec2[](ivec2(4, 0), ivec2(-4, 0), ivec2(0, 4), ivec2(0, -4));
+    for (int i = 0; i < 4; i++) {
+        ivec2 p = clamp(pixel + around[i], ivec2(0), screen - 1);
+        vec4 near = texelFetch(scene, p, 0);
+        if (texelFetch(depthTex, p, 0).r > 0.0 || !(near.a > 0.5 / 255.0 || camera_sky_stamped(near.rgb) || camera_fog_match(camera, near.rgb))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool camera_open_sky(Camera camera, vec3 direction, float depth, sampler2D scene, ivec2 pixel) {
     if (depth > 0.0) {
         return false;
     }
     vec4 raw = texelFetch(scene, pixel, 0);
-    if (raw.a > 0.5 / 255.0 || all(lessThan(abs(raw.rgb - camera.fogColor), vec3(6.0 / 255.0)))) {
+    if (raw.a > 0.5 / 255.0) {
         return true;
+    }
+    if (camera_fog_match(camera, raw.rgb)) {
+        // only next to the real (stamped) sky: far terrain from Distant Horizons is fogged to nearly the fog colour
+        // too, in whole patches, and at sunrise and sunset (when the fog colour swings with the sun) those patches
+        // flipped to sky and back, so the land vanished or went full of holes
+        int agree = 0;
+        const ivec2 near[4] = ivec2[](ivec2(2, 0), ivec2(-2, 0), ivec2(0, 2), ivec2(0, -2));
+        for (int i = 0; i < 4; i++) {
+            vec4 around = texelFetch(scene, pixel + near[i], 0);
+            agree += int(camera_sky_stamped(around.rgb) || around.a > 0.5 / 255.0);
+        }
+        if (agree >= 2) {
+            return true;
+        }
     }
     bool right = camera_sky_stamped(texelFetch(scene, pixel + ivec2(1, 0), 0).rgb);
     bool left = camera_sky_stamped(texelFetch(scene, pixel - ivec2(1, 0), 0).rgb);
@@ -167,7 +228,9 @@ bool camera_open_sky(Camera camera, vec3 direction, float depth, sampler2D scene
     if (camera_sky_stamped(raw.rgb) && (right || left) && (up || down)) {
         return true;
     }
-    if (int(right) + int(left) + int(up) + int(down) >= 2) {
+    // a thin thing in front of the sky has sky on both opposite sides; any two sides would also take the edge of a
+    // mountain's skyline (sky above and to one side), which nibbled at the peaks
+    if ((right && left) || (up && down)) {
         return true;
     }
     const ivec2 wide[8] = ivec2[](ivec2(3, 0), ivec2(-3, 0), ivec2(0, 3), ivec2(0, -3), ivec2(3, 3), ivec2(-3, 3), ivec2(3, -3), ivec2(-3, -3));
@@ -175,15 +238,16 @@ bool camera_open_sky(Camera camera, vec3 direction, float depth, sampler2D scene
     for (int i = 0; i < 8; i++) {
         around += int(camera_sky_stamped(texelFetch(scene, pixel + wide[i], 0).rgb));
     }
-    if (around >= 5) {
+    if (around >= 6) {
         return true;
     }
     bool above = false;
     bool below = false;
     for (int step = 2; step <= 6; step += 2) {
         above = above || camera_sky_stamped(texelFetch(scene, pixel + ivec2(0, step), 0).rgb);
-        vec3 under = texelFetch(scene, pixel - ivec2(0, step), 0).rgb;
-        below = below || camera_sky_stamped(under) || all(lessThan(abs(under - camera.fogColor), vec3(6.0 / 255.0)));
+        // only the real sky below counts: fog-coloured land under a peak (far terrain at sunrise and sunset) made the
+        // top few pixels of every mountain read as sky
+        below = below || camera_sky_stamped(texelFetch(scene, pixel - ivec2(0, step), 0).rgb);
     }
     if (above && below) {
         return true;
@@ -203,14 +267,21 @@ vec3 camera_scene_color(sampler2D scene, ivec2 pixel) {
     return texelFetch(scene, pixel, 0).rgb;
 }
 
+float camera_clip_depth(float depth) {
+    #ifndef RENDERPEARL_DEPTH_IS_ZERO_TO_ONE
+    depth = depth * 2.0 - 1.0;
+    #endif
+    return depth;
+}
+
 vec3 camera_relative(Camera camera, vec2 uv, float depth) {
-    vec4 view = camera.inverseProjection * vec4(uv * 2.0 - 1.0, depth, 1.0);
+    vec4 view = camera.inverseProjection * vec4(uv * 2.0 - 1.0, camera_clip_depth(depth), 1.0);
     view /= view.w;
     return (camera.inverseView * vec4(view.xyz, 1.0)).xyz;
 }
 
 vec3 camera_ray(Camera camera, vec2 uv) {
-    vec4 far = camera.inverseProjection * vec4(uv * 2.0 - 1.0, 1e-5, 1.0);
+    vec4 far = camera.inverseProjection * vec4(uv * 2.0 - 1.0, camera_clip_depth(1e-5), 1.0);
     vec4 eye = camera.inverseProjection * vec4(0.0, 0.0, 1.0, 0.0);
     vec3 origin = abs(eye.w) > 1e-6 ? eye.xyz / eye.w : vec3(0.0);
     return normalize((camera.inverseView * vec4(far.xyz / far.w - origin, 0.0)).xyz);

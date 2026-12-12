@@ -43,6 +43,8 @@ layout(location = 12) flat out vec4 v_Sun;
 layout(location = 13) flat out vec4 v_SunColor;
 layout(location = 14) flat out vec4 v_Vis;
 layout(location = 15) out float chunkVisibility;
+layout(location = 16) out vec2 v_WaterVote;
+layout(location = 17) flat out vec4 v_WaterOrigin;
 
 void main() {
     vec3 pos = Position + vec3(ChunkPosition - CameraBlockPos) + CameraOffset;
@@ -52,23 +54,63 @@ void main() {
     vec2 atlasSize = vec2(TextureSize);
     vec2 texel = 1.0 / atlasSize;
 
+    // A corner touches up to four sprites. Each vertex votes for the water kinds it can see; only the kind
+    // that every corner of the quad sees is the quad's own, so the interpolated vote is 1 for it alone.
     float waterKind = 0.0;
     vec2 waterProbe = UV0;
-    for (int i = 0; i < 4 && WATER_VERTEX_WAVES == 1; i++) {
+    vec2 waterVote = vec2(0.0);
+    vec4 waterOrigin = vec4(0.0);
+    for (int i = 0; i < 4; i++) {
         vec2 probe = UV0 + texel * 0.5 * vec2((i & 1) == 0 ? -1.0 : 1.0, (i & 2) == 0 ? -1.0 : 1.0);
         float kind = water_kind(textureLod(Sampler0, probe, 0.0).a);
-        if (kind > waterKind) {
+        waterVote = max(waterVote, vec2(kind > 0.5 && kind < 1.5 ? 1.0 : 0.0, kind > 1.5 ? 1.0 : 0.0));
+        if (kind > waterKind && WATER_VERTEX_WAVES == 1) {
             waterKind = kind;
             waterProbe = probe;
         }
     }
+    // Sprites are padded in the atlas with copies of their own edge texels, so the half-texel probes cannot
+    // tell which way the sprite extends from this corner. Probes well past the padding can.
+#ifndef OIT_ALPHA_ONLY
+    if (waterVote.x + waterVote.y > 0.5) {
+        for (int i = 0; i < 4; i++) {
+            vec2 side = vec2((i & 1) == 0 ? -1.0 : 1.0, (i & 2) == 0 ? -1.0 : 1.0);
+            vec2 probe = UV0 + texel * 96.0 * side;
+            if (any(lessThan(probe, vec2(0.0))) || any(greaterThan(probe, vec2(1.0)))) {
+                continue;
+            }
+            float kind = water_kind(textureLod(Sampler0, probe, 0.0).a);
+            vec2 origin = round(UV0 * atlasSize) - step(side, vec2(0.0)) * WATER_SPRITE_PIXELS_VERTEX;
+            if (kind > 0.5 && kind < 1.5) {
+                waterOrigin.xy = origin;
+            } else if (kind > 1.5) {
+                waterOrigin.zw = origin;
+            }
+        }
+    }
+#endif
+    v_WaterVote = waterVote;
+    v_WaterOrigin = waterOrigin;
 
     int foliageKind = 0;
     bool foliageTop = false;
-#ifdef ALPHA_CUTOUT
-    if (FOLIAGE_SWAY_ENABLED == 1 && waterKind < 0.5) {
+// Plants are only ever drawn in the cutout pass. The see-through passes (water, glass, ice) also define
+// ALPHA_CUTOUT, and without this they ran the whole plant search on every vertex that was not water, three times
+// over, once for each stage of the transparency.
+#if defined(ALPHA_CUTOUT) && !defined(OIT) && !defined(BENCH_FOLIAGE_IN_TRANSPARENCY) || defined(ALPHA_CUTOUT) && defined(BENCH_FOLIAGE_IN_TRANSPARENCY)
+    if (FOLIAGE_SWAY_ENABLED != 0 && waterKind < 0.5 && foliage_in_reach(length(pos))) {
         vec2 corner = floor(UV0 * atlasSize / 16.0 + 0.5) * 16.0;
-        for (int i = 0; i < 4 && foliageKind == 0; i++) {
+        // The vertex sits on a corner shared by four sprites and only one is its own. Quads usually list their
+        // corners in a fixed order, so the vertex number says which to try first; the others are still tried
+        // after it, so a quad listed differently only costs time.
+#ifdef BENCH_FOLIAGE_NO_HINT
+        int first = 0;
+#else
+        const int FIRST_BY_VERTEX[4] = int[](0, 2, 3, 1);
+        int first = FIRST_BY_VERTEX[gl_VertexIndex & 3];
+#endif
+        for (int n = 0; n < 4 && foliageKind == 0; n++) {
+            int i = n ^ first;
             vec2 origin = corner - vec2((i & 1) == 0 ? 0.0 : 16.0, (i & 2) == 0 ? 0.0 : 16.0);
             foliageKind = foliage_kind(Sampler0, ivec2(origin));
             foliageTop = UV0.y * atlasSize.y - origin.y < 8.0;
@@ -98,7 +140,7 @@ void main() {
             windWeather = sun_clock_weather(Sampler2);
         }
 #endif
-        vec3 offset = foliage_offset(foliageKind, foliageTop, regionPos, time) * mix(FOLIAGE_RAIN_BOOST, 1.0, smoothstep(0.69, 1.0, windWeather));
+        vec3 offset = foliage_offset(foliageKind, foliageTop, regionPos, time) * foliage_weather_scale(foliageKind, windWeather) * foliage_distance_fade(length(pos));
         pos += offset;
         regionPos += offset;
     }

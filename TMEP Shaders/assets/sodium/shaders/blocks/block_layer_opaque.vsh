@@ -71,7 +71,8 @@ void main() {
     vec4 probeTexel = textureLod(u_BlockTex, probe, 0.0);
     float waterKind = water_kind(probeTexel.a);
     int foliageKind = 0;
-    if (FOLIAGE_SWAY_ENABLED == 1 && waterKind < 0.5 && ((_material_params >> 1u) & 3u) != 0u) {
+    float foliageDistance = length(u_RegionOffset + regionPos);
+    if (FOLIAGE_SWAY_ENABLED != 0 && waterKind < 0.5 && foliage_in_reach(foliageDistance) && ((_material_params >> 1u) & 3u) != 0u) {
         ivec2 corner = ivec2(floor(probe / u_TexelSize));
         ivec2 origin = corner - ivec2(step(vec2(0.0), _vert_tex_diffuse_coord_bias)) * 15;
         foliageKind = foliage_kind(u_BlockTex, origin);
@@ -94,7 +95,7 @@ void main() {
             windWeather = sun_clock_weather(u_LightTex);
         }
 #endif
-        vec3 offset = foliage_offset(foliageKind, _vert_tex_diffuse_coord_bias.y < 0.0, regionPos, regionTime) * mix(FOLIAGE_RAIN_BOOST, 1.0, smoothstep(0.69, 1.0, windWeather));
+        vec3 offset = foliage_offset(foliageKind, _vert_tex_diffuse_coord_bias.y < 0.0, regionPos, regionTime) * foliage_weather_scale(foliageKind, windWeather) * foliage_distance_fade(foliageDistance);
         regionPos += offset;
     }
     vec3 position = u_RegionOffset + regionPos;

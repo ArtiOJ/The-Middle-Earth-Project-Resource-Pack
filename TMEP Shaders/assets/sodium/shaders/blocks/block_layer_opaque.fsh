@@ -43,10 +43,12 @@ vec4 calculateFinalColor(vec4 color) {
     #else
         vec4 fogColor = u_FogColor;
     #endif
+    #ifndef BENCH_NO_DUSK_FOG
     if (v_TimeDay.z >= 0.0) {
         vec3 duskFog = light_dusk_fog(vertexLightState(), fogColor.rgb, normalize(v_ViewPos));
         fogColor.rgb = duskFog;
     }
+    #endif
 
     #ifdef OIT_ALPHA_ONLY
     float factor = 1.0;

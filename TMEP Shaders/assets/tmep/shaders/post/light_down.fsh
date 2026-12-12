@@ -19,8 +19,10 @@ void main() {
             vec2 position = (floor(gl_FragCoord.xy) + (vec2(float(x), float(y)) + 0.5) / 4.0) * cell;
             ivec2 coord = clamp(ivec2(position), ivec2(0), source - 1);
             vec4 pixel = texelFetch(InSampler, coord, 0);
+            // the water test must be the exact-mark one: the loose one read the low digits of any unmarked depth (lava,
+            // rock) and threw out lava at random as the camera moved, so its glow on the screen came and went
             float depth = texelFetch(DepthSampler, coord, 0).r;
-            if ((abs(pixel.a - 0.75) < 0.01 || abs(pixel.a - 0.62) < 0.01) && !water_post_is_rain_depth(depth) && !water_post_is_hand_depth(depth) && !water_depth_is_water(depth) && !water_post_is_underside_depth(depth)) {
+            if ((abs(pixel.a - 0.75) < 0.01 || abs(pixel.a - 0.62) < 0.01) && !water_post_is_rain_depth(depth) && !water_post_is_hand_depth(depth) && !water_post_is_water_depth(depth) && !water_post_is_underside_depth(depth)) {
                 total += pixel.rgb;
             }
         }

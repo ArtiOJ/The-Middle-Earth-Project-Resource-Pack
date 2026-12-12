@@ -38,8 +38,15 @@ void main() {
         return;
     }
     float depth = texelFetch(DepthSampler, pixel, 0).r;
-    bool distant = depth <= 0.0 || (!water_post_is_water_depth(depth) && length(camera_relative(camera, uv, depth)) > Probe.x);
+    bool water = water_post_is_water_depth(depth);
+    float sceneDistance = depth > 0.0 ? length(camera_relative(camera, uv, depth)) : 1e9;
+    bool distant = depth <= 0.0 || (!water && sceneDistance > Probe.x);
     if (!distant) {
+        // Probe.z: land this far away is the horizon in that direction, so there is no sky to remember there.
+        // Nearer things (a tree in front of the sky) leave the remembered sky alone.
+        if (Probe.z > 0.0 && !water && sceneDistance > Probe.z) {
+            fragColor = vec4(previous.rgb, 0.0);
+        }
         return;
     }
 

@@ -46,7 +46,7 @@
             "persistent": true
         },
         "camera_history": {
-            "width": 64,
+            "width": 96,
             "height": 1,
             "persistent": true
         },
@@ -99,15 +99,43 @@
             "height": 144
         },
         "params": {
-            "width": 17,
+            "width": 29,
             "height": 1,
             "persistent": true
         },
         "params_next": {
-            "width": 17,
+            "width": 29,
             "height": 1
         },
-        "seamed": {}
+        "seamed": {},
+        "reflection_history": {
+            "persistent": true
+        },
+        "reflection_camera": {
+            "width": 96,
+            "height": 1,
+            "persistent": true
+        },
+        "reflection_memory_next": {},
+        "hazed": {},
+        "mist_buffer": {
+            "width": 960,
+            "height": 540
+        },
+        "mist_history": {
+            "width": 960,
+            "height": 540,
+            "persistent": true
+        },
+        "mist_camera": {
+            "width": 96,
+            "height": 1,
+            "persistent": true
+        },
+        "none": {
+            "width": 1,
+            "height": 1
+        }
     },
     "passes": [
         {
@@ -458,7 +486,7 @@
             }
         },
         {
-            "vertex_shader": "tmep:post/camera_quad",
+            "vertex_shader": "tmep:post/camera_quad_clouds",
             "fragment_shader": "tmep:post/clouds",
             "inputs": [
                 {
@@ -482,6 +510,10 @@
                 {
                     "sampler_name": "Weather",
                     "target": "wetness"
+                },
+                {
+                    "sampler_name": "Params",
+                    "target": "params"
                 }
             ],
             "output": "cloud_buffer",
@@ -659,9 +691,9 @@
                         "name": "Probe",
                         "type": "vec4",
                         "value": [
-                            160.0,
+                            1000000.0,
                             0.35,
-                            0.0,
+                            48.0,
                             0.0
                         ]
                     }
@@ -757,7 +789,7 @@
             }
         },
         {
-            "vertex_shader": "tmep:post/camera_quad",
+            "vertex_shader": "tmep:post/camera_quad_reflect",
             "fragment_shader": "tmep:post/water_reflections",
             "inputs": [
                 {
@@ -780,6 +812,14 @@
                     "sampler_name": "Probe",
                     "target": "sky_probe_next",
                     "bilinear": true
+                },
+                {
+                    "sampler_name": "History",
+                    "target": "reflection_history"
+                },
+                {
+                    "sampler_name": "PreviousCamera",
+                    "target": "reflection_camera"
                 }
             ],
             "output": "reflection",
@@ -817,6 +857,70 @@
                     }
                 ]
             }
+        },
+        {
+            "vertex_shader": "tmep:post/camera_quad_reflect",
+            "fragment_shader": "tmep:post/reflection_memory",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "underwater"
+                },
+                {
+                    "sampler_name": "Depth",
+                    "target": "minecraft:main",
+                    "use_depth_buffer": true
+                },
+                {
+                    "sampler_name": "Reflection",
+                    "target": "reflection"
+                },
+                {
+                    "sampler_name": "Memory",
+                    "target": "reflection_history"
+                },
+                {
+                    "sampler_name": "PreviousCamera",
+                    "target": "reflection_camera"
+                }
+            ],
+            "output": "reflection_memory_next"
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "minecraft:post/blit",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "reflection_memory_next"
+                }
+            ],
+            "output": "reflection_history",
+            "uniforms": {
+                "BlitConfig": [
+                    {
+                        "name": "ColorModulate",
+                        "type": "vec4",
+                        "value": [
+                            1.0,
+                            1.0,
+                            1.0,
+                            1.0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "tmep:post/camera_store",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "underwater"
+                }
+            ],
+            "output": "reflection_camera"
         },
         {
             "vertex_shader": "tmep:post/camera_quad",
@@ -870,6 +974,92 @@
             }
         },
         {
+            "vertex_shader": "tmep:post/camera_quad_reflect",
+            "fragment_shader": "tmep:post/mist",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "underwater"
+                },
+                {
+                    "sampler_name": "PreviousCamera",
+                    "target": "mist_camera"
+                },
+                {
+                    "sampler_name": "Depth",
+                    "target": "minecraft:main",
+                    "use_depth_buffer": true
+                },
+                {
+                    "sampler_name": "Params",
+                    "target": "params_next"
+                },
+                {
+                    "sampler_name": "History",
+                    "target": "mist_history",
+                    "bilinear": true
+                },
+                {
+                    "sampler_name": "Noise",
+                    "location": "tmep:mist_noise",
+                    "width": 272,
+                    "height": 136,
+                    "bilinear": true
+                }
+            ],
+            "output": "mist_buffer",
+            "uniforms": {
+                "MistConfig": [
+                    {
+                        "name": "Mist",
+                        "type": "vec4",
+                        "value": [
+                            24.0,
+                            2.0,
+                            0.85,
+                            1.0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "minecraft:post/blit",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "mist_buffer"
+                }
+            ],
+            "output": "mist_history",
+            "uniforms": {
+                "BlitConfig": [
+                    {
+                        "name": "ColorModulate",
+                        "type": "vec4",
+                        "value": [
+                            1.0,
+                            1.0,
+                            1.0,
+                            1.0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "tmep:post/camera_store",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "underwater"
+                }
+            ],
+            "output": "mist_camera"
+        },
+        {
             "vertex_shader": "tmep:post/camera_quad_camera",
             "fragment_shader": "tmep:post/haze",
             "inputs": [
@@ -895,7 +1085,7 @@
                     "target": "minecraft:main"
                 }
             ],
-            "output": "graded",
+            "output": "hazed",
             "uniforms": {
                 "HazeConfig": [
                     {
@@ -912,7 +1102,39 @@
             }
         },
         {
-            "vertex_shader": "minecraft:core/screenquad",
+            "vertex_shader": "tmep:post/camera_quad_camera",
+            "fragment_shader": "tmep:post/regions",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "hazed"
+                },
+                {
+                    "sampler_name": "Camera",
+                    "target": "underwater"
+                },
+                {
+                    "sampler_name": "Depth",
+                    "target": "minecraft:main",
+                    "use_depth_buffer": true
+                },
+                {
+                    "sampler_name": "Params",
+                    "target": "params_next"
+                },
+                {
+                    "sampler_name": "Scene",
+                    "target": "minecraft:main"
+                },
+                {
+                    "sampler_name": "Mist",
+                    "target": "mist_buffer"
+                }
+            ],
+            "output": "graded"
+        },
+        {
+            "vertex_shader": "tmep:post/camera_quad_scene",
             "fragment_shader": "tmep:post/seam",
             "inputs": [
                 {
@@ -1277,6 +1499,10 @@
                     "width": 768,
                     "height": 88,
                     "bilinear": true
+                },
+                {
+                    "sampler_name": "Mist",
+                    "target": "none"
                 }
             ],
             "output": "minecraft:main",

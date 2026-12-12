@@ -35,6 +35,10 @@ ivec2 water_post_scene_pixel(sampler2D depthSampler, ivec2 pixel) {
 }
 
 float water_post_scene_depth(sampler2D depthSampler, ivec2 pixel) {
+    float depth = texelFetch(depthSampler, pixel, 0).r;
+    if (!water_post_is_rain_depth(depth)) {
+        return depth;
+    }
     return texelFetch(depthSampler, water_post_scene_pixel(depthSampler, pixel), 0).r;
 }
 

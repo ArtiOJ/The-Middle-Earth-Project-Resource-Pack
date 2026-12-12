@@ -30,7 +30,11 @@ vec3 glint(Camera camera, vec3 normal, vec3 toCamera, float distance) {
     vec3 moonColor = vec3(0.55, 0.62, 0.85) * 0.15 * smoothstep(-0.03, 0.08, moon.y);
     float sunSpecular = water_ggx(normal, toCamera, sun, WATER_F0, alpha2);
     float moonSpecular = water_ggx(normal, toCamera, moon, WATER_F0, alpha2);
-    return (sunColor * sunSpecular + moonColor * moonSpecular) * Glint.x;
+    vec3 light = sunColor * sunSpecular + moonColor * moonSpecular;
+    if (dot(light, vec3(1.0)) <= 1e-4) {
+        return vec3(0.0);
+    }
+    return light * Glint.x * camera_sky_exposure(InSampler);
 }
 
 void main() {

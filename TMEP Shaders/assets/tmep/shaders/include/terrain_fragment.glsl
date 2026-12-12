@@ -87,16 +87,22 @@ vec4 shadeTerrain(vec4 texel, vec3 geometric, ivec2 exactPixel) {
         float backlit = pow(max(dot(normalize(v_ViewPos), state.sun), 0.0), 4.0) * skyL * skyL * skyL * state.sunVisibility * (1.0 - state.rain);
         color += base * vec3(1.0, 0.86, 0.6) * backlit * SOFT_LEAF_GLOW;
     }
+#ifndef BENCH_NO_EMISSIVE
     if (block > 0.12 || foliage) {
         int marker = light_marker(texelFetch(TERRAIN_BLOCK_TEX, exactPixel, 0).rgb, texelFetch(TERRAIN_BLOCK_TEX, exactPixel ^ ivec2(1, 0), 0).rgb, exactPixel);
-        if (marker == 1 || marker == 3) {
+        if (marker == 3) {
+            // molten: its own glow, not the lit texture
+            color = light_tonemap(light_molten(base));
+            terrainMarker = LIGHT_HEAT_ALPHA;
+        } else if (marker == 1) {
             color += base * SOFT_EMISSIVE;
-            terrainMarker = marker == 3 ? LIGHT_HEAT_ALPHA : 0.75;
+            terrainMarker = 0.75;
         } else if (marker == 2) {
             color += base * light_bioluminescence(v_RegionPos, v_ViewPos, v_TimeDay.x);
             terrainMarker = 0.75;
         }
     }
+#endif
     return vec4(clamp(light_soft_grade(color), 0.0, 1.0), texel.a * v_Vert.a);
 #else
     vec3 albedo = light_to_linear(base);
@@ -105,16 +111,22 @@ vec4 shadeTerrain(vec4 texel, vec3 geometric, ivec2 exactPixel) {
         light += light_translucency(state, normalize(v_ViewPos), sky);
     }
     vec3 lit = albedo * light;
+#ifndef BENCH_NO_EMISSIVE
     if (block > 0.12 || foliage) {
         int marker = light_marker(texelFetch(TERRAIN_BLOCK_TEX, exactPixel, 0).rgb, texelFetch(TERRAIN_BLOCK_TEX, exactPixel ^ ivec2(1, 0), 0).rgb, exactPixel);
-        if (marker == 1 || marker == 3) {
+        if (marker == 3) {
+            // molten: its own glow, not the lit texture
+            lit = light_molten(base);
+            terrainMarker = LIGHT_HEAT_ALPHA;
+        } else if (marker == 1) {
             lit += albedo * LIGHT_EMISSIVE_STRENGTH;
-            terrainMarker = marker == 3 ? LIGHT_HEAT_ALPHA : 0.75;
+            terrainMarker = 0.75;
         } else if (marker == 2) {
             lit += albedo * LIGHT_EMISSIVE_STRENGTH * light_bioluminescence(v_RegionPos, v_ViewPos, v_TimeDay.x);
             terrainMarker = 0.75;
         }
     }
+#endif
     return vec4(light_tonemap(lit), texel.a * v_Vert.a);
 #endif
 }
@@ -130,14 +142,20 @@ vec4 shadeWater(vec4 texel, float kind, vec3 geometric, vec2 dpdx, vec2 dpdy, ve
     bool below = top && v_ViewPos.y > 0.0;
 
     float sky = skyLevel();
-    float skyVisibility = sky * sky;
+    // Sky light falls off under leaves and overhangs, and following it exactly paints a dark patch on the water
+    // beneath every tree. Water is treated as open to the sky until the shade is deep, so only caves and
+    // tunnels darken it. The ramp is kept long: the vanilla renderer gives each water block a single light level,
+    // so a short ramp turns every level into a visibly different tile.
+    float skyVisibility = smoothstep(0.0, 0.6, sky);
 
     vec3 surface = vec3(0.0);
     float textureHeight = 0.5;
     vec3 normal;
     vec3 alphaNormal = geometric.y < 0.0 ? -geometric : geometric;
     if (top) {
+#if !defined(BENCH_NO_WATER_SURFACE) && !defined(WATER_FLAT_SURFACE)
         surface = water_surface(v_RegionPos.xz, time, distance) * vec3(v_WaveWeight, v_WaveWeight, v_WaveWeight);
+#endif
         vec2 gradient = surface.xy;
         alphaNormal = normalize(vec3(-gradient.x, 1.0, -gradient.y));
         if (below) {
@@ -184,7 +202,12 @@ vec4 shadeWater(vec4 texel, float kind, vec3 geometric, vec2 dpdx, vec2 dpdy, ve
     float alphaNv = top ? clamp(dot(alphaNormal, toCamera), 0.0, 1.0) : nv;
     float alphaFresnel = WATER_F0 + (1.0 - WATER_F0) * pow(1.0 - alphaNv, 5.0);
 
+#ifdef OIT_ALPHA_ONLY
     vec3 lightColor = v_Color.rgb;
+#else
+    // the same for its brightness: lit as if under the sky it is treated as seeing
+    vec3 lightColor = v_Vert.rgb * texture(TERRAIN_LIGHT_TEX, vec2(v_Light.x, mix(v_Light.y, 15.5 / 16.0, skyVisibility))).rgb;
+#endif
     bool sheet = kind > 1.5 && !top;
     float fallPattern = 0.5;
     if (sheet) {
@@ -195,7 +218,10 @@ vec4 shadeWater(vec4 texel, float kind, vec3 geometric, vec2 dpdx, vec2 dpdy, ve
     }
     float detail = top ? 1.0 : (sheet ? 1.0 + (fallPattern - 0.5) * 2.0 * WATER_FALL_STREAKS : mix(1.0, dot(texel.rgb, vec3(0.3333)) * 1.4, WATER_TEXTURE_DETAIL));
     float lightLevel = max(max(lightColor.r, lightColor.g), max(lightColor.b, 1e-3));
-    vec3 hue = mix(WATER_SCATTER_COLOR, lightColor / lightLevel, WATER_BIOME_TINT);
+    // the biome's water colour: a touch of tint on clear water, the whole colour (and a short reach) on murky water
+    float murk = water_murkiness(v_Vert.rgb);
+    vec3 hue = mix(WATER_SCATTER_COLOR, lightColor / lightLevel, mix(WATER_BIOME_TINT, 0.85, murk));
+    vec3 extinction = WATER_EXTINCTION * mix(1.0, 5.0, murk);
     float path = sheet ? WATER_FALL_THICKNESS / max(nv, 0.3) : min(WATER_ASSUMED_DEPTH / max(abs(view.y), 0.05), WATER_MAX_PATH);
     float thickness = -1.0;
     #ifdef WATER_HAS_DEPTH
@@ -217,9 +243,9 @@ vec4 shadeWater(vec4 texel, float kind, vec3 geometric, vec2 dpdx, vec2 dpdy, ve
     if (WATER_DEBUG == 3 && top && !below) {
         return thickness < 0.0 ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(vec3(thickness / WATER_DEPTH_RANGE), 1.0);
     }
-    vec3 transmittance = exp(-WATER_EXTINCTION * path * WATER_PATH_SCALE);
+    vec3 transmittance = exp(-extinction * path * WATER_PATH_SCALE);
     float bodyAlpha = clamp(1.0 - dot(transmittance, vec3(1.0 / 3.0)), WATER_MIN_ALPHA, 0.97);
-    vec3 inscatter = (1.0 - transmittance) / WATER_EXTINCTION * WATER_INSCATTER_SCALE;
+    vec3 inscatter = (1.0 - transmittance) / extinction * WATER_INSCATTER_SCALE;
     vec3 body = hue * lightLevel * WATER_BODY_BRIGHTNESS * detail * inscatter / bodyAlpha;
     float crest = max(surface.z, 0.0);
     vec3 forward = -vec3(TERRAIN_MODEL_VIEW[0][2], TERRAIN_MODEL_VIEW[1][2], TERRAIN_MODEL_VIEW[2][2]);
@@ -229,7 +255,7 @@ vec4 shadeWater(vec4 texel, float kind, vec3 geometric, vec2 dpdx, vec2 dpdy, ve
     body += WATER_DEEP_TINT * smoothstep(0.0, 0.2 * WATER_WAVE_HEIGHT, crest) * backlight * WATER_BACKLIT_CRESTS * water_sun_up(day) * skyVisibility;
 
     vec3 reflected = reflect(view, normal);
-    #ifdef OIT_ALPHA_ONLY
+    #if defined(OIT_ALPHA_ONLY) || defined(BENCH_NO_WATER_SPECULAR)
     vec3 specular = vec3(0.0);
     #else
     float sunSpecular = water_ggx(normal, toCamera, sunDirection, WATER_F0, WATER_SUN_ROUGHNESS) * WATER_SUN_GLINT
@@ -240,7 +266,7 @@ vec4 shadeWater(vec4 texel, float kind, vec3 geometric, vec2 dpdx, vec2 dpdy, ve
     #endif
 
     float foam = 0.0;
-    #ifndef OIT_ALPHA_ONLY
+    #if !defined(OIT_ALPHA_ONLY) && !defined(BENCH_NO_WATER_FOAM)
     if (kind > 1.5 && !top) {
         foam = smoothstep(0.5, 0.8, fallPattern) * WATER_FOAM_FLOW;
     } else if (top) {
@@ -263,7 +289,12 @@ vec4 shadeWater(vec4 texel, float kind, vec3 geometric, vec2 dpdx, vec2 dpdy, ve
         rgb = mix(mix(body, skyAbove * 0.35, 0.35), skyAbove * 0.6, window);
         alpha = mix(0.95, 0.3, window);
     } else {
+#if defined(BENCH_NO_WATER_SKY) || defined(WATER_PLAIN_SKY)
+        // the horizon colour stands in for the sky, dimmed where the water cannot see the sky
+        vec3 skyReflection = TERRAIN_FOG_COLOR.rgb * max(skyVisibility, 0.05);
+#else
         vec3 skyReflection = water_sky(reflected, TERRAIN_FOG_COLOR.rgb, skyVisibility, lightColor * 0.3, day, time);
+#endif
         alpha = mix(bodyAlpha, 1.0, alphaFresnel);
         rgb = mix(body, skyReflection, top || sheet ? fresnel : fresnel * 0.25) + specular;
         #if WATER_BED_CAUSTICS_ENABLED == 1
@@ -295,22 +326,37 @@ void terrain_main() {
     vec2 dpdy = dFdy(v_RegionPos.xz);
     vec2 duvdx = dFdx(v_TexCoord);
     vec2 duvdy = dFdy(v_TexCoord);
-    ivec2 exactPixel = ivec2(v_TexCoord * vec2(textureSize(TERRAIN_BLOCK_TEX, 0)));
+    vec2 atlasSize = vec2(textureSize(TERRAIN_BLOCK_TEX, 0));
+    ivec2 exactPixel = ivec2(v_TexCoord * atlasSize);
     float kind = water_kind(texelFetch(TERRAIN_BLOCK_TEX, exactPixel, 0).a);
+#ifdef TERRAIN_UNSHRUNK_UV
+    // Vanilla maps water quads right up to the sprite edge, so edge pixels can read the neighbouring sprite.
+    // The quad's own kind and sprite come from the vertex shader instead of from the texel under the pixel.
+    bool still = v_WaterVote.x > 0.99;
+    bool flow = v_WaterVote.y > 0.99;
+    if (still != flow) {
+        kind = still ? 1.0 : 2.0;
+    } else if (!still) {
+        kind = 0.0;
+    }
+#endif
 
     vec4 color;
     if (kind > 0.5) {
         #ifdef OIT_DEPTH_BOUNDS
         color = vec4(0.0, 0.0, 0.0, 0.5);
+        #elif defined(BENCH_NO_WATER_SHADING)
+        color = vec4(WATER_SCATTER_COLOR * v_Color.rgb, 0.6);
         #else
         color = shadeWater(texel, kind, geometric, dpdx, dpdy, duvdx, duvdy);
         #endif
     } else {
-        #ifdef OIT_ALPHA_ONLY
+        #if defined(OIT_ALPHA_ONLY) || defined(BENCH_NO_TERRAIN_LIGHTING)
         color = texel * v_Color;
         #else
         color = v_TimeDay.z >= 0.0 ? shadeTerrain(texel, geometric, exactPixel) : texel * v_Color;
         #endif
+        #ifndef BENCH_NO_UNDERWATER_CAUSTICS
         if (TERRAIN_UNDERWATER) {
             float sky = skyLevel();
             float depthBelow = (1.0 - sky) * 15.0;
@@ -318,6 +364,7 @@ void terrain_main() {
             float wallSlant = 1.0 - smoothstep(0.3, 0.7, abs(geometric.y));
             color.rgb *= depthTint * (1.0 + WATER_CAUSTICS * water_caustics(v_RegionPos, v_TimeDay.x, wallSlant, length(v_ViewPos)) * sky * sky * clamp(v_TimeDay.y, 0.0, 1.0));
         }
+        #endif
     }
 
 #ifdef TERRAIN_COLOR_HOOK

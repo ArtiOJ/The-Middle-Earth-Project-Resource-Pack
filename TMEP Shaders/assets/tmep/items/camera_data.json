@@ -72,6 +72,111 @@
         "type": "minecraft:custom_model_data",
         "index": 13,
         "default": 2818048
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 14,
+        "default": 2883584
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 15,
+        "default": 2949120
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 16,
+        "default": 3014656
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 17,
+        "default": 3080192
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 18,
+        "default": 3145728
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 19,
+        "default": 3211264
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 20,
+        "default": 3276800
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 21,
+        "default": 3342336
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 22,
+        "default": 3407872
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 23,
+        "default": 3473408
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 24,
+        "default": 3538944
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 25,
+        "default": 3604480
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 26,
+        "default": 3670016
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 27,
+        "default": 3735552
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 28,
+        "default": 3801088
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 29,
+        "default": 3866624
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 30,
+        "default": 3932160
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 31,
+        "default": 3997696
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 32,
+        "default": 4063232
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 33,
+        "default": 4128768
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 34,
+        "default": 4194304
       }
     ]
   }

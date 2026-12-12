@@ -208,6 +208,28 @@ int light_marker(vec3 texel, vec3 partner, ivec2 pixel) {
 
 const float LIGHT_HEAT_ALPHA = 0.62;
 
+/**
+ * The colour of molten rock, linear light, from a hot texel's own brightness: dark red crust, a red-orange body,
+ * orange where it is hotter and yellow only in the brightest veins (the vanilla texture's brightness sits in a narrow
+ * band, so it is stretched across the ramp). Kept very low in green and blue: the tone mapping and display gamma lift
+ * those strongly, and anything paler comes out lemon yellow on screen.
+ */
+vec3 light_molten_ramp(float t) {
+    vec3 crust = vec3(0.07, 0.006, 0.0);
+    vec3 body = vec3(0.26, 0.036, 0.001);
+    vec3 hot = vec3(0.6, 0.105, 0.006);
+    vec3 vein = vec3(0.98, 0.215, 0.016);
+    vec3 core = vec3(1.32, 0.35, 0.036);
+    vec3 color = mix(crust, body, smoothstep(0.0, 0.35, t));
+    color = mix(color, hot, smoothstep(0.3, 0.65, t));
+    color = mix(color, vein, smoothstep(0.6, 0.88, t));
+    return mix(color, core, smoothstep(0.88, 1.0, t));
+}
+
+vec3 light_molten(vec3 texel) {
+    return light_molten_ramp(smoothstep(0.31, 0.62, dot(texel, vec3(0.2126, 0.7152, 0.0722))));
+}
+
 vec3 light_heat_stamp(vec3 color) {
     uvec3 bytes = uvec3(clamp(color, 0.0, 1.0) * 255.0 + 0.5);
     return vec3((bytes & uvec3(252u)) | uvec3(2u, 1u, 3u)) / 255.0;

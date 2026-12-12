@@ -44,6 +44,17 @@ const float WATER_BODY_BRIGHTNESS = 0.6;
 const vec3 WATER_SCATTER_COLOR = vec3(0.14, 0.44, 0.56);
 const float WATER_BIOME_TINT = 0.15;
 const vec3 WATER_EXTINCTION = vec3(0.50, 0.26, 0.18);
+
+/**
+ * How murky a biome's water is, 0 to 1, read from its water colour: clear waters keep blue their strongest channel
+ * (oceans, rivers, Rivendell); murky ones lose it (a swamp is about half, the Dead Marshes about two thirds, the
+ * brown water of Mordor fully). Murky water takes its own colour, goes opaque within a block or two, and is thick
+ * underwater. Biome colours blend across borders, so this does too.
+ */
+float water_murkiness(vec3 waterColor) {
+    float strongest = max(max(waterColor.r, waterColor.g), max(waterColor.b, 1e-3));
+    return clamp((1.0 - waterColor.b / strongest) * 2.5, 0.0, 1.0);
+}
 const float WATER_PATH_SCALE = 1.7;
 const float WATER_INSCATTER_SCALE = 0.16;
 const float WATER_MAX_PATH = 24.0;

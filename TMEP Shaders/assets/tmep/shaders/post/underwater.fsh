@@ -180,7 +180,9 @@ void main() {
         color = snellWindow(camera, color, direction, depth, screen, time, lightColor);
     }
 
-    float murk = Murk.x * (1.0 - exp(-min(sceneDistance, 96.0) / 16.0));
+    // murky biome water (its underwater fog colour tells) closes in faster and thicker
+    float murkiness = water_murkiness(camera.fogColor);
+    float murk = min(Murk.x * mix(1.0, 2.2, murkiness), 0.96) * (1.0 - exp(-min(sceneDistance, 96.0) / mix(16.0, 5.0, murkiness)));
     vec3 murkColor = mix(camera.fogColor, vec3(dot(camera.fogColor, LUMA)) * vec3(0.62, 1.0, 0.78) * 1.4, Murk.w);
     color = mix(color, murkColor, murk);
     float gray = dot(color, LUMA);

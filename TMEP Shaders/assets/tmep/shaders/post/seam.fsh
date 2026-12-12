@@ -1,6 +1,8 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
+#define CAMERA_FROM_QUAD
+
 #include <tmep:water_post.glsl>
 
 uniform sampler2D InSampler;
@@ -11,9 +13,7 @@ layout(location = 0) in vec2 texCoord;
 
 layout(location = 0) out vec4 fragColor;
 
-int seamClass(Camera camera, ivec2 pixel, ivec2 screen) {
-    pixel = clamp(pixel, ivec2(0), screen - 1);
-    float depth = water_post_scene_depth(DepthSampler, pixel);
+int seamClassAt(Camera camera, ivec2 pixel, ivec2 screen, float depth) {
     if (depth > 0.0) {
         if (water_post_is_hand_depth(depth) || water_post_is_rain_depth(depth)) {
             return 0;
@@ -22,10 +22,24 @@ int seamClass(Camera camera, ivec2 pixel, ivec2 screen) {
         return length(camera_relative(camera, uv, depth)) > 64.0 ? 1 : 0;
     }
     vec4 raw = texelFetch(SceneSampler, pixel, 0);
-    if (raw.a > 0.5 / 255.0 || camera_sky_stamped(raw.rgb) || all(lessThan(abs(raw.rgb - camera.fogColor), vec3(6.0 / 255.0)))) {
+    if (raw.a > 0.5 / 255.0 || camera_sky_stamped(raw.rgb) || camera_fog_match(camera, raw.rgb)) {
         return 0;
     }
     return 2;
+}
+
+int seamClass(Camera camera, ivec2 pixel, ivec2 screen) {
+    pixel = clamp(pixel, ivec2(0), screen - 1);
+    return seamClassAt(camera, pixel, screen, water_post_scene_depth(DepthSampler, pixel));
+}
+
+bool seamIs(Camera camera, ivec2 pixel, ivec2 screen, int wanted) {
+    pixel = clamp(pixel, ivec2(0), screen - 1);
+    float depth = water_post_scene_depth(DepthSampler, pixel);
+    if ((depth > 0.0) != (wanted == 1)) {
+        return false;
+    }
+    return seamClassAt(camera, pixel, screen, depth) == wanted;
 }
 
 void main() {
@@ -49,8 +63,7 @@ void main() {
     float reach = 0.0;
     for (int ring = 1; ring <= 4 && reach == 0.0; ring++) {
         for (int i = 0; i < 8; i++) {
-            int other = seamClass(camera, pixel + directions[i] * ring * 2, screen);
-            if (other != 0 && other != own) {
+            if (seamIs(camera, pixel + directions[i] * ring * 2, screen, 3 - own)) {
                 reach = 1.0 - float(ring - 1) / 4.0;
                 break;
             }

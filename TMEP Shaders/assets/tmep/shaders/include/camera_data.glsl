@@ -3,7 +3,8 @@
 
 const vec3 CAMERA_DATA_SIGNATURE = vec3(19.0, 199.0, 165.0);
 const int CAMERA_DATA_PARAM_SLOT = 41;
-const int CAMERA_DATA_PARAM_COUNT = 12;
+// 18 region params, then two mist zones of MIST_ZONE_SLOTS each (see include/mist_zones.glsl)
+const int CAMERA_DATA_PARAM_COUNT = 31;
 const int CAMERA_DATA_SKY_SLOT = CAMERA_DATA_PARAM_SLOT + CAMERA_DATA_PARAM_COUNT;
 const int CAMERA_DATA_SLOTS = CAMERA_DATA_SKY_SLOT + 1;
 const vec3 CAMERA_PARAM_SIGNATURE = vec3(173.0, 41.0, 229.0);
@@ -15,8 +16,12 @@ const int CAMERA_DATA_FOG_COLOR_SLOT = 36;
 const int CAMERA_DATA_WEATHER_SLOT = 39;
 const int CAMERA_DATA_MARKER_DISTANCE_SLOT = 40;
 const float CAMERA_DATA_MAGIC = 3000.5;
+// camera_store keeps a frame's camera after the strip slots: origin (+0..2), block (+3..5), offset (+6..8) and the
+// game clock (+9). Its targets (camera_history, reflection_camera, mist_camera) must be at least this wide.
+const int CAMERA_STORE_SLOTS = CAMERA_DATA_SLOTS + 10;
 
-const float CAMERA_STRIP_WIDTH = 0.1;
+// wide enough that each of the CAMERA_DATA_SLOTS slots keeps a whole pixel down to a 600 pixel wide window
+const float CAMERA_STRIP_WIDTH = 0.125;
 const float CAMERA_STRIP_HEIGHT = 0.006;
 
 bool camera_data_is_marker(vec4 color) {

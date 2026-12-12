@@ -1,6 +1,7 @@
 #ifndef MINECRAFT_FOG_GLSL
 #define MINECRAFT_FOG_GLSL
 
+#include <tmep:settings.glsl>
 #include <tmep:mist.glsl>
 
 layout(std140) uniform Fog {
@@ -28,6 +29,9 @@ float total_fog_value(float sphericalVertexDistance, float cylindricalVertexDist
 }
 
 vec4 apply_fog(vec4 inColor, float sphericalVertexDistance, float cylindricalVertexDistance, float environmentalStart, float environmantalEnd, float renderDistanceStart, float renderDistanceEnd, vec4 fogColor) {
+#ifdef BENCH_NO_MIST
+    return vec4(mix(inColor.rgb, fogColor.rgb, total_fog_value(sphericalVertexDistance, cylindricalVertexDistance, environmentalStart, environmantalEnd, renderDistanceStart, renderDistanceEnd) * fogColor.a), inColor.a);
+#endif
     float weight = mist_zone_weight(FogColor.rgb);
     float environmental = mix(linear_fog_value(sphericalVertexDistance, environmentalStart, environmantalEnd), mist_fog_value(sphericalVertexDistance, environmantalEnd), weight);
     float fogValue = max(environmental, linear_fog_value(cylindricalVertexDistance, renderDistanceStart, renderDistanceEnd));

@@ -15,13 +15,14 @@ struct WaterSampler {
 };
 
 vec4 water_sprite_texel(sampler2D atlas, ivec2 origin, ivec2 texel, int size, int lod) {
-    return texelFetch(atlas, origin + (texel & ivec2(size - 1)), lod);
+    vec2 center = vec2(origin + (texel & ivec2(size - 1))) + 0.5;
+    return textureLod(atlas, center / vec2(textureSize(atlas, 0) >> lod), float(lod));
 }
 
 vec4 water_sprite_sample(sampler2D atlas, vec2 spriteMin, vec2 uv, int lod, int frame) {
     int size = WATER_FRAME_PIXELS >> lod;
     ivec2 cell = ivec2(frame % WATER_FRAME_GRID, frame / WATER_FRAME_GRID);
-    ivec2 origin = ivec2(round(spriteMin * vec2(textureSize(atlas, lod)))) + cell * size;
+    ivec2 origin = ivec2(round(spriteMin * vec2(textureSize(atlas, 0) >> lod))) + cell * size;
     vec2 t = fract(uv) * float(size) - 0.5;
     ivec2 base = ivec2(floor(t));
     vec2 f = t - vec2(base);
@@ -57,11 +58,7 @@ float water_layer_lod(mat2 layer, vec2 dpdx, vec2 dpdy, int maxLod) {
 WaterSampler water_sampler(sampler2D atlas, vec2 spriteMin, vec2 dpdx, vec2 dpdy) {
     WaterSampler s;
     s.spriteMin = spriteMin;
-#if __VERSION__ >= 430
-    s.maxLod = min(textureQueryLevels(atlas) - 1, WATER_FRAME_MAX_LOD);
-#else
-    s.maxLod = 0;
-#endif
+    s.maxLod = WATER_FRAME_MAX_LOD;
     s.lods = vec3(water_layer_lod(WATER_RIPPLE_MATRIX[0], dpdx, dpdy, s.maxLod),
                   water_layer_lod(WATER_RIPPLE_MATRIX[1], dpdx, dpdy, s.maxLod),
                   water_layer_lod(WATER_RIPPLE_MATRIX[2], dpdx, dpdy, s.maxLod));

@@ -5,7 +5,12 @@
 
 #include <tmep:atmosphere.glsl>
 #include <tmep:precision.glsl>
+#include <tmep:settings.glsl>
 #include <tmep:shader_params.glsl>
+#include <tmep:mordor.glsl>
+#include <tmep:regions.glsl>
+#include <tmep:roll_marker.glsl>
+#include <tmep:venom.glsl>
 
 uniform sampler2D InSampler;
 uniform sampler2D BloomSampler;
@@ -18,6 +23,7 @@ uniform sampler2D ParamsSampler;
 uniform sampler2D DropletsSampler;
 uniform sampler2D NoticeSampler;
 uniform sampler2D NoticeSmallSampler;
+uniform sampler2D MistSampler;
 
 layout(location = 0) in vec2 texCoord;
 
@@ -61,10 +67,12 @@ vec3 lensFlare(Camera camera, float aspect) {
         return vec3(0.0);
     }
     float visible = 0.0;
+    // probes that fall off the screen cannot see whether the sun is blocked; underground it is
+    float unseen = camera_sky_exposure(CameraSampler);
     for (int i = 0; i < 8; i++) {
         float a = float(i) * 0.785398;
         vec2 probe = sunUv + vec2(cos(a) / aspect, sin(a)) * 0.006;
-        float clear = (any(lessThan(probe, vec2(0.0))) || any(greaterThan(probe, vec2(1.0)))) ? 1.0 : texture(CameraSampler, probe).a;
+        float clear = (any(lessThan(probe, vec2(0.0))) || any(greaterThan(probe, vec2(1.0)))) ? unseen : texture(CameraSampler, probe).a;
         visible += clear * clear;
     }
     visible = visible / 8.0 * onScreen * up;
@@ -110,8 +118,21 @@ vec3 lensFlare(Camera camera, float aspect) {
 vec3 gradeStyle(vec3 color, int style) {
     float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
     if (style == GRADE_MORDOR) {
+#if MORDOR_LOOK
+        // drained of colour with a brown cast, but with real contrast: dark rock, so the fire and the glow read as
+        // the light in the land (a strong lift here flattened everything to the same grey-brown)
+        vec3 drained = mix(vec3(luma), color, 0.45) * vec3(1.05, 0.92, 0.8);
+        // contrast in the mid tones and up only: the darks keep their level so the land stays readable at night
+        vec3 curved = drained * drained * (3.0 - 2.0 * drained);
+        drained = mix(drained, max(curved, drained * 0.7), 0.4 * smoothstep(0.1, 0.35, luma)) + vec3(0.032, 0.025, 0.02);
+        // walking east the ash plain gives way to the wastes: the same family, crossfading by the region's variant
+        vec3 dry = mix(vec3(luma), color, 0.55) * vec3(1.08, 0.97, 0.8) + vec3(0.045, 0.038, 0.028);
+        // fire and lava are left burning: full colour, pushed toward red, while the rest of the land is drained
+        return mix(mix(drained, dry, params_mordor_wastes(ParamsSampler)), mordor_fire_pop(color), mordor_fire(color));
+#else
         vec3 ash = mix(vec3(luma), color, 0.5) * vec3(1.14, 0.84, 0.66);
         return ash * ash * (3.0 - 2.0 * ash) * 0.92;
+#endif
     }
     if (style == GRADE_BARROW) {
         return mix(vec3(luma), color, 0.3) * vec3(0.78, 0.96, 0.9) * 0.82;
@@ -126,27 +147,20 @@ vec3 gradeStyle(vec3 color, int style) {
     if (style == GRADE_MORIA) {
         return mix(vec3(luma), color, 0.55) * vec3(0.84, 0.9, 1.02) * 0.78;
     }
+    if (style == GRADE_MORDOR_EAST) {
+        // the wastes: bleached and dry rather than ashen; a little more colour survives, warmer, no true black
+        vec3 dry = mix(vec3(luma), color, 0.55) * vec3(1.08, 0.97, 0.8);
+        return dry + vec3(0.045, 0.038, 0.028);
+    }
+    if (style == GRADE_MOUNT_DOOM) {
+        // inside the Mountain the only light is fire: deep blacks, orange in everything that is lit
+        vec3 fire = pow(max(color, vec3(0.0)), vec3(1.22)) * vec3(1.18, 0.92, 0.7);
+        float lit = smoothstep(0.08, 0.5, luma);
+        vec3 chamber = mix(fire, fire * vec3(1.1, 0.78, 0.5) + vec3(0.06, 0.02, 0.0) * lit, lit * 0.5);
+        return mix(chamber, mordor_fire_pop(color), mordor_fire(color));
+    }
     if (style == GRADE_ANGMAR) {
         return mix(vec3(luma), color, 0.4) * vec3(0.86, 0.94, 1.12) * 0.9;
-    }
-    return color;
-}
-
-vec3 ashFall(vec3 color, float amount, float aspect) {
-    float seconds = GameTime * 1200.0;
-    for (int layer = 0; layer < 3; layer++) {
-        float depth = float(layer);
-        float scale = 26.0 + depth * 22.0;
-        vec2 grid = texCoord * vec2(aspect, 1.0) * scale + vec2(seconds * (0.35 + depth * 0.15) + sin(seconds * 0.4 + depth) * 0.6, seconds * (0.9 + depth * 0.5));
-        vec2 cell = floor(grid);
-        float chance = atmos_hash(cell + depth * 17.0);
-        if (chance > 0.86) {
-            vec2 spot = vec2(atmos_hash(cell + 3.1), atmos_hash(cell + 7.7));
-            float speck = smoothstep(0.1 - depth * 0.025, 0.0, length(fract(grid) - spot));
-            bool ember = chance > 0.985;
-            vec3 tone = ember ? vec3(1.0, 0.45, 0.12) * 1.4 : vec3(0.32, 0.3, 0.29);
-            color = ember ? color + tone * speck * amount : mix(color, tone, speck * amount * 0.75);
-        }
     }
     return color;
 }
@@ -188,11 +202,20 @@ float rainMask(vec2 uv, float aspect, float seconds, float amount) {
 }
 
 void main() {
+    vec3 rollMarker;
+    if (roll_marker_keep(CameraSampler, ivec2(gl_FragCoord.xy), rollMarker)) {
+        fragColor = vec4(rollMarker, 1.0);
+        return;
+    }
     vec3 color = texelFetch(InSampler, ivec2(gl_FragCoord.xy), 0).rgb;
     vec2 warp = vec2(0.0);
     Camera camera = camera_load_lite(CameraSampler);
     float aspect = ScreenSize.x / max(ScreenSize.y, 1.0);
     float regionalHeat = params_get(ParamsSampler, SMOOTH_HEAT) * (0.3 + 0.7 * smoothstep(0.75, 0.2, texCoord.y));
+#if MORDOR_LOOK
+    // the dead plain does not shimmer; heat stays with the lava and the Mountain
+    regionalHeat *= 1.0 - params_mordor(ParamsSampler);
+#endif
     float emitterHeat = 0.0;
     float emitterStrength = params_get(ParamsSampler, SMOOTH_EMITTER_STRENGTH);
     if (emitterStrength > 0.002 && camera.valid) {
@@ -246,11 +269,19 @@ void main() {
     if (sampleUv != texCoord) {
         color = texture(InSampler, clamp(sampleUv, vec2(0.0), vec2(1.0))).rgb;
     }
+    // Low has no regions pass, so its mist (post/mist.fsh) is laid over here; the other levels bind a 1x1 stand-in
+    if (textureSize(MistSampler, 0).x > 1) {
+        vec4 mist = texture(MistSampler, clamp(sampleUv, vec2(0.0), vec2(1.0)));
+        color = color * (1.0 - mist.a) + mist.rgb;
+    }
     vec3 bloom = texture(BloomSampler, texCoord).rgb * Bloom.x;
     color = 1.0 - (1.0 - color) * (1.0 - clamp(bloom, 0.0, 1.0));
     vec3 spill = texture(LightSampler, texCoord).rgb;
     spill = mix(spill, vec3(dot(spill, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.0, 0.86, 0.66), Spill.w);
-    color += color * spill * Spill.x + spill * Spill.y;
+    // the spill is light thrown onto what is around a glow, not more glow on the glowing thing itself: on lava it
+    // pushed the already full red into green and turned it lemon yellow
+    float glowing = smoothstep(0.55, 0.9, max(color.r, max(color.g, color.b)));
+    color += (color * spill * Spill.x + spill * Spill.y) * (1.0 - 0.85 * glowing);
     if (Spill.z > 0.0) {
         float exposure = precise_decode(texelFetch(ExposureSampler, ivec2(0), 0)) * 2.0;
         color = 1.0 - pow(1.0 - clamp(color, 0.0, 1.0), vec3(exposure));
@@ -264,8 +295,16 @@ void main() {
     int style = params_grade_style(ParamsSampler);
     float styleAmount = params_get(ParamsSampler, SMOOTH_GRADE_AMOUNT);
     if (style > 0 && styleAmount > 0.001) {
-        color = mix(color, gradeStyle(color, style), styleAmount);
+        color = mix(color, style >= GRADE_CORPSE ? region_grade(region_look(ParamsSampler), color) : gradeStyle(color, style), styleAmount);
     }
+#if MORDOR_LOOK
+    float fireLit = params_mount_doom(ParamsSampler);
+    if (fireLit > 0.001) {
+        // the fire below surges and sinks; the whole chamber breathes with it
+        float pulse = mordor_pulse(GameTime * 1200.0);
+        color *= mix(vec3(1.0), vec3(1.0, 0.86, 0.72) * (0.78 + 0.3 * pulse), fireLit);
+    }
+#endif
     float gloom = params_get(ParamsSampler, SMOOTH_GLOOM);
     if (gloom > 0.001) {
         color = pow(max(color, vec3(0.0)), vec3(1.0 + gloom * 0.7)) * (1.0 - gloom * 0.45);
@@ -279,10 +318,14 @@ void main() {
         color = mix(color, vec3(ghostLuma) * vec3(0.84, 0.92, 1.06), wraith * 0.75);
         color *= 1.0 - wraith * 0.65 * smoothstep(0.3, 0.85, length(centered * vec2(aspect, 1.0)) / max(aspect * 0.5, 0.5));
     }
-    float ash = params_get(ParamsSampler, SMOOTH_ASH);
-    if (ash > 0.001) {
-        color = ashFall(color, ash, aspect);
+    float venom = params_get(ParamsSampler, SMOOTH_VENOM);
+    if (venom > 0.001) {
+        float seconds = GameTime * 1200.0;
+        vec3 smearA = texture(InSampler, texCoord + venom_offset(venom, seconds, 0.0)).rgb;
+        vec3 smearB = texture(InSampler, texCoord - venom_offset(venom, seconds, 2.1)).rgb;
+        color = venom_grade(color, venom, seconds, smearA, smearB);
     }
+    // (no screen-space ash: it read as specks sliding down the lens. Ash falls in the world as the biome's particles)
 
     bool outside = camera.valid && camera.skyValid && !camera.underwater;
     if (Rain.x < 1.0 && outside) {
@@ -306,8 +349,13 @@ void main() {
             color = mix(color, color * vec3(0.88, 0.93, 1.1), Golden.y * window * (1.0 - smoothstep(0.08, 0.35, luma)));
         }
     }
-    if (Flare.x > 0.0 && outside) {
-        vec3 flare = lensFlare(camera, ScreenSize.x / max(ScreenSize.y, 1.0));
+#if MORDOR_LOOK
+    float flareAllowed = 1.0 - params_mordor(ParamsSampler);
+#else
+    const float flareAllowed = 1.0;
+#endif
+    if (Flare.x > 0.0 && outside && flareAllowed > 0.01) {
+        vec3 flare = lensFlare(camera, ScreenSize.x / max(ScreenSize.y, 1.0)) * flareAllowed;
         color = 1.0 - (1.0 - color) * (1.0 - clamp(flare, 0.0, 1.0));
     }
 

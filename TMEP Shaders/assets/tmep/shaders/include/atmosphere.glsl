@@ -28,6 +28,11 @@ float atmosJitter = 0.5;
 float atmosStorm = 0.0;
 float atmosFlash = 0.0;
 float atmosAuroraForce = 0.0;
+// a region can turn the cloud layer to smoke: atmosCloudSmoke dims the sun inside it and browns its shading, and
+// atmosCloudGlow (already including any flicker) lights its underside from atmosCloudGlowOrigin (Mordor: the crater)
+float atmosCloudSmoke = 0.0;
+float atmosCloudGlow = 0.0;
+vec3 atmosCloudGlowOrigin = vec3(0.0);
 const float ATMOS_GLORY = 0.6;
 const vec3 ATMOS_DAWN_ZENITH = vec3(0.03, 0.055, 0.17);
 const vec3 ATMOS_DAWN_MID = vec3(0.34, 0.22, 0.36);
@@ -701,6 +706,8 @@ vec4 atmos_clouds(vec3 origin, vec3 direction, float limit, float time, vec3 sun
     float daylight = max(state.sunVisibility, 0.02);
     vec3 shade = mix(ATMOS_CLOUD_SHADOW * daylight, skyColor * mix(1.2, 0.75, state.moonVisibility), 0.5);
     shade = mix(shade, vec3(dot(shade, vec3(0.2126, 0.7152, 0.0722))) * 1.1, state.rain * 0.85) * mix(1.0, 0.6, atmosStorm);
+    sunLight *= 1.0 - 0.75 * atmosCloudSmoke;
+    shade = mix(shade, vec3(0.085, 0.07, 0.06) * mix(0.4, 1.0, daylight), atmosCloudSmoke);
     vec3 lightDirection = normalize(vec3(lightSource.x, max(lightSource.y, 0.08), lightSource.z));
     float detail = 1.0 - smoothstep(700.0, 2000.0, enter);
     int octaves = steps >= 8 ? 5 : 4;
@@ -736,6 +743,11 @@ vec4 atmos_clouds(vec3 origin, vec3 direction, float limit, float time, vec3 sun
             float powder = 1.0 - exp(-density * 4.0);
             float silver = moonLit ? 0.8 + 0.9 * pow(facing, 24.0) * (1.0 - density * 0.6) : 0.8 + ATMOS_CLOUD_SILVER * pow(facing, 5.0) * (1.0 - density * 0.6);
             vec3 lit = sunLight * shadow * silver * mix(0.6, 1.0, powder) + shade * mix(0.35, 0.95, fraction) * mix(1.0, 0.7, overhead);
+            if (atmosCloudGlow > 0.0) {
+                // fire light from below: strongest on the underside, falling off with distance from its source
+                float under = (1.0 - fraction) * (1.0 - fraction);
+                lit += vec3(1.0, 0.3, 0.06) * atmosCloudGlow * under * exp(-length(p - atmosCloudGlowOrigin) / 1400.0);
+            }
             float absorbed = 1.0 - exp(-density * stepLength * 0.12);
             light += transmittance * absorbed * lit;
             transmittance *= 1.0 - absorbed;
