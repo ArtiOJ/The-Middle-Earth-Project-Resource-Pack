@@ -10,11 +10,8 @@
 
 layout(location = 0) out vec4 v_Color;
 layout(location = 1) out vec2 v_TexCoord;
-
-#ifdef USE_FOG
 layout(location = 2) out vec2 v_FragDistance;
 layout(location = 3) out float fadeFactor;
-#endif
 
 layout(location = 4) out vec3 v_RegionPos;
 layout(location = 5) out vec3 v_ViewPos;
@@ -71,7 +68,7 @@ void main() {
     vec4 probeTexel = textureLod(u_BlockTex, probe, 0.0);
     float waterKind = water_kind(probeTexel.a);
     int foliageKind = 0;
-    float foliageDistance = length(u_RegionOffset + regionPos);
+    float foliageDistance = length(u_RegionOffset + regionPos - u_CameraOffset);
     if (FOLIAGE_SWAY_ENABLED != 0 && waterKind < 0.5 && foliage_in_reach(foliageDistance) && ((_material_params >> 1u) & 3u) != 0u) {
         ivec2 corner = ivec2(floor(probe / u_TexelSize));
         ivec2 origin = corner - ivec2(step(vec2(0.0), _vert_tex_diffuse_coord_bias)) * 15;
@@ -98,16 +95,14 @@ void main() {
         vec3 offset = foliage_offset(foliageKind, _vert_tex_diffuse_coord_bias.y < 0.0, regionPos, regionTime) * foliage_weather_scale(foliageKind, windWeather) * foliage_distance_fade(foliageDistance);
         regionPos += offset;
     }
-    vec3 position = u_RegionOffset + regionPos;
+    vec3 position = u_RegionOffset + regionPos - u_CameraOffset;
 
-#ifdef USE_FOG
     v_FragDistance = getFragDistance(position);
 
     int chunkId = int(_draw_id);
     int chunkFade = texelFetch(u_SectionTimeInfo, int((u_RegionID * 256u) + uint(chunkId))).r;
     float fade = clamp(float(u_CurrentTime - chunkFade) * u_FadePeriodInv, 0.0, 1.0);
     fadeFactor = (chunkFade < 0) ? 1.0 : fade;
-#endif
 
     gl_Position = u_ProjectionMatrix * u_ModelViewMatrix * vec4(position, 1.0);
 

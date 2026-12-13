@@ -19,7 +19,6 @@ float total_fog_value(float sphericalVertexDistance, float cylindricalVertexDist
 }
 
 vec4 _linearFog(vec4 fragColor, vec2 fragDistance, vec4 fogColor, vec2 environmentFog, vec2 renderFog, float fadeFactor) {
-#ifdef USE_FOG
 #ifdef BENCH_NO_MIST
     return vec4(mix(fragColor.rgb, fogColor.rgb, max(1.0 - fadeFactor, total_fog_value(fragDistance.y, fragDistance.x, environmentFog.x, environmentFog.y, renderFog.x, renderFog.y)) * fogColor.a), fragColor.a);
 #endif
@@ -28,11 +27,12 @@ vec4 _linearFog(vec4 fragColor, vec2 fragDistance, vec4 fogColor, vec2 environme
     float fogValue = max(1.0 - fadeFactor, max(environmental, linear_fog_value(fragDistance.x, renderFog.x, renderFog.y)));
     vec3 mistColor = fogColor.rgb * mist_glow_factor(u_FogColor.rgb, weight);
     return vec4(mix(fragColor.rgb, mistColor, fogValue * fogColor.a), fragColor.a);
-#else
-    return fragColor;
-#endif
 }
 
 vec2 getFragDistance(vec3 position) {
+#ifdef USE_SPHERICAL_FOG
+    return vec2(length(position), length(position));
+#else
     return vec2(max(length(position.xz), abs(position.y)), length(position));
+#endif
 }
