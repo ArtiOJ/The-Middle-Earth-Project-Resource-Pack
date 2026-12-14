@@ -65,6 +65,14 @@ vec4 calculateFinalColor(vec4 color) {
 #endif
 
 void main() {
+    if (cameraData > 5.5) {
+        #ifdef OIT_ALPHA_ONLY
+        discard;
+        #else
+        fragColor = vec4(venom_encode(cameraDaytime), 1.0);
+        return;
+        #endif
+    }
     if (cameraData > 4.5) {
         #ifdef OIT_ALPHA_ONLY
         discard;

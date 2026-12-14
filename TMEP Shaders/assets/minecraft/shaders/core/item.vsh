@@ -90,6 +90,12 @@ void main() {
         gl_Position = easeRaw > 0.5 ? roll_marker_position(easeCorners[gl_VertexIndex % 4], 2.0) : vec4(0.0, 0.0, 2.0, 1.0);
         cameraData = 5.0;
         cameraDaytime = roll_ease_value(easeRaw);
+    } else if (paramSprite && venom_tint(Color)) {
+        const vec2 venomCorners[4] = vec2[](vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0), vec2(0.0, 1.0));
+        float venomRaw = roll_marker_raw(Color);
+        gl_Position = venomRaw > 0.5 ? roll_marker_position(venomCorners[gl_VertexIndex % 4], 3.0) : vec4(0.0, 0.0, 2.0, 1.0);
+        cameraData = 6.0;
+        cameraDaytime = venom_value(venomRaw);
     } else if (camera_data_is_marker(Color)) {
         cameraMarkerDistance = length((ModelViewMat * vec4(Position, 1.0)).xyz);
         #ifndef OIT_ALPHA_ONLY

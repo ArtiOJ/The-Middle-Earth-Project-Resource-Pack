@@ -12,14 +12,12 @@
 #include <tmep:shader_params.glsl>
 #include <tmep:mordor.glsl>
 #include <tmep:regions.glsl>
-#include <tmep:venom.glsl>
 
 vec3 region_pass(Camera camera, ivec2 pixel, vec2 texCoord, vec3 color, sampler2D DepthSampler, sampler2D SceneSampler, sampler2D SkySampler, sampler2D ParamsSampler) {
     float regionFog = params_get(ParamsSampler, SMOOTH_FOG_DENSITY);
     RegionLook look = region_look(ParamsSampler);
     bool regionOn = region_active(look);
-    float venom = params_get(ParamsSampler, SMOOTH_VENOM);
-    if (regionFog <= 0.001 && !regionOn && venom <= 0.001) {
+    if (regionFog <= 0.001 && !regionOn) {
         return color;
     }
     float depth = water_post_scene_depth(DepthSampler, pixel);
@@ -85,10 +83,6 @@ vec3 region_pass(Camera camera, ivec2 pixel, vec2 texCoord, vec3 color, sampler2
         // beyond the loaded terrain the "ground" is only a guess: a look's mist there would end in a hard line at
         // the horizon, so it thins out toward the horizon instead
         color = depth > 0.0 ? regional : mix(color, regional, smoothstep(0.0, 0.12, -direction.y));
-    }
-    if (venom > 0.001) {
-        // the bitten player's sight shortens in the world: last, over the region's own fog and haze
-        color = venom_murk(color, venom, depth > 0.0 ? length(surfacePoint) : (distantTerrain ? estimated : 1e4), GameTime * 1200.0);
     }
     return color;
 }

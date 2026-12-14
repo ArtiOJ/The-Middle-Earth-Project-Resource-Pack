@@ -66,7 +66,7 @@ void main() {
     vec4 raw = texelFetch(InSampler, pixel, 0);
     fragColor = raw;
     bool mist = params_get(ParamsSampler, SMOOTH_MIST_0) > 0.001 || params_get(ParamsSampler, SMOOTH_MIST_1) > 0.001;
-    bool region = params_get(ParamsSampler, SMOOTH_FOG_DENSITY) > 0.001 || params_get(ParamsSampler, SMOOTH_VENOM) > 0.001 || region_active(region_look(ParamsSampler));
+    bool region = params_get(ParamsSampler, SMOOTH_FOG_DENSITY) > 0.001 || region_active(region_look(ParamsSampler));
     if (!mist && !region) {
         return;
     }

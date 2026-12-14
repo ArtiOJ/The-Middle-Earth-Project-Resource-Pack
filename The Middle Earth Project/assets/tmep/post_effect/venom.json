@@ -1,0 +1,160 @@
+{
+    "targets": {
+        "state": {
+            "width": 2,
+            "height": 1,
+            "persistent": true
+        },
+        "state_next": {
+            "width": 2,
+            "height": 1
+        },
+        "swap": {}
+    },
+    "passes": [
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "tmep:post/venom_state",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "minecraft:main"
+                },
+                {
+                    "sampler_name": "Previous",
+                    "target": "state"
+                }
+            ],
+            "output": "state_next",
+            "uniforms": {
+                "VenomEase": [
+                    {
+                        "name": "Ease",
+                        "type": "vec4",
+                        "value": [
+                            1.0,
+                            3.0,
+                            0.0,
+                            0.0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "minecraft:post/blit",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "state_next"
+                }
+            ],
+            "output": "state",
+            "uniforms": {
+                "BlitConfig": [
+                    {
+                        "name": "ColorModulate",
+                        "type": "vec4",
+                        "value": [
+                            1.0,
+                            1.0,
+                            1.0,
+                            1.0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "tmep:post/venom",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "minecraft:main",
+                    "bilinear": true
+                },
+                {
+                    "sampler_name": "Depth",
+                    "target": "minecraft:main",
+                    "use_depth_buffer": true
+                },
+                {
+                    "sampler_name": "State",
+                    "target": "state_next"
+                }
+            ],
+            "output": "swap",
+            "uniforms": {
+                "VenomConfig": [
+                    {
+                        "name": "Murk",
+                        "type": "vec4",
+                        "value": [
+                            0.026,
+                            0.04,
+                            0.8,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "MurkColor",
+                        "type": "vec4",
+                        "value": [
+                            0.075,
+                            0.1,
+                            0.045,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "Sick",
+                        "type": "vec4",
+                        "value": [
+                            0.84,
+                            1.04,
+                            0.66,
+                            0.7
+                        ]
+                    },
+                    {
+                        "name": "Smear",
+                        "type": "vec4",
+                        "value": [
+                            0.0055,
+                            0.55,
+                            0.14,
+                            0.0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "minecraft:post/blit",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "swap"
+                }
+            ],
+            "output": "minecraft:main",
+            "uniforms": {
+                "BlitConfig": [
+                    {
+                        "name": "ColorModulate",
+                        "type": "vec4",
+                        "value": [
+                            1.0,
+                            1.0,
+                            1.0,
+                            1.0
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
+}

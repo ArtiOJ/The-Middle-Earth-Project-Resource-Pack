@@ -10,7 +10,6 @@
 #include <tmep:mordor.glsl>
 #include <tmep:regions.glsl>
 #include <tmep:roll_marker.glsl>
-#include <tmep:venom.glsl>
 
 uniform sampler2D InSampler;
 uniform sampler2D BloomSampler;
@@ -317,13 +316,6 @@ void main() {
         float ghostLuma = dot(color, vec3(0.2126, 0.7152, 0.0722));
         color = mix(color, vec3(ghostLuma) * vec3(0.84, 0.92, 1.06), wraith * 0.75);
         color *= 1.0 - wraith * 0.65 * smoothstep(0.3, 0.85, length(centered * vec2(aspect, 1.0)) / max(aspect * 0.5, 0.5));
-    }
-    float venom = params_get(ParamsSampler, SMOOTH_VENOM);
-    if (venom > 0.001) {
-        float seconds = GameTime * 1200.0;
-        vec3 smearA = texture(InSampler, texCoord + venom_offset(venom, seconds, 0.0)).rgb;
-        vec3 smearB = texture(InSampler, texCoord - venom_offset(venom, seconds, 2.1)).rgb;
-        color = venom_grade(color, venom, seconds, smearA, smearB);
     }
     // (no screen-space ash: it read as specks sliding down the lens. Ash falls in the world as the biome's particles)
 

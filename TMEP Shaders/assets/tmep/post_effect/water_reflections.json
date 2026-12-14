@@ -99,12 +99,12 @@
             "height": 144
         },
         "params": {
-            "width": 29,
+            "width": 28,
             "height": 1,
             "persistent": true
         },
         "params_next": {
-            "width": 29,
+            "width": 28,
             "height": 1
         },
         "seamed": {},

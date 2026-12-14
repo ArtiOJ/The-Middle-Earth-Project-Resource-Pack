@@ -187,10 +187,6 @@ void main() {
     } else if (index == SMOOTH_CEILING) {
         target = float((flags >> 4u) & 15u) / 15.0 * blend;
         rate = REGION_RATE;
-    } else if (index == SMOOTH_VENOM) {
-        // the player's own state, not the region's: no border fade. It comes on in a second or two and wears off slowly
-        target = float((flags >> 8u) & 15u) / 15.0;
-        rate = target > previous ? 0.04 : 0.012;
     } else if (index == SMOOTH_LANDMARK_X || index == SMOOTH_LANDMARK_Z) {
         // a position, not a strength: taken as sent
         target = raw(index == SMOOTH_LANDMARK_X ? PARAM_LANDMARK_X : PARAM_LANDMARK_Z);

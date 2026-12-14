@@ -62,11 +62,10 @@ const int SMOOTH_MIST_KEY_1 = 25;
 // the game time this frame was eased at, to 24 bits, so every value above eases per second and not per frame
 const int SMOOTH_CLOCK = 26;
 // carried in PARAM_FLAGS above the four flag bits (1 ash, 2 aurora, 4 eerie sky, 8 arid): bits 4-7 are how hard the
-// ceiling falls away into black (0 to 15, a look's option; the deepwood look uses it), bits 8-11 how venom-sick the
-// player is (0 to 15; per player, not per region, so the border fade does not touch it)
+// ceiling falls away into black (0 to 15, a look's option; the deepwood look uses it). Venom is not here: it is the
+// tmep:venom post effect in the base pack
 const int SMOOTH_CEILING = 27;
-const int SMOOTH_VENOM = 28;
-const int SMOOTH_COUNT = 29;
+const int SMOOTH_COUNT = 28;
 
 const int GRADE_NONE = 0;
 const int GRADE_MORDOR = 1;
